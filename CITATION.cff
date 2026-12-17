@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "refq: how far a DockQ verdict moves when the reference structure is exchanged"
+version: 0.5.0
+doi: 10.5281/zenodo.25316828
+authors:
+  - family-names: Lee
+    given-names: Kwangkook
+    orcid: "https://orcid.org/0000-0003-1048-4371"
+    affiliation: "ELSEEK Inc"
+    email: k.lee@elseek.bio
+license: MIT
+keywords:
+  - structural biology
+  - protein interfaces
+  - antibody-antigen complexes
+  - DockQ
+  - CAPRI
+  - structure prediction
+  - benchmarking
+  - conformal prediction

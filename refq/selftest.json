@@ -1,0 +1,2006 @@
+{
+ "cases": [
+  {
+   "label": "class table of the antibody set, score 0.48",
+   "call": "query",
+   "args": [
+    0.48
+   ],
+   "kwargs": {
+    "table": "antibody"
+   },
+   "expect": {
+    "class": "acceptable",
+    "changes": 0.6486
+   }
+  },
+  {
+   "label": "class table of the general set, score 0.62",
+   "call": "query",
+   "args": [
+    0.62
+   ],
+   "kwargs": {
+    "table": "general"
+   },
+   "expect": {
+    "class": "medium",
+    "changes": 0.4298
+   }
+  },
+  {
+   "label": "experimental structure, crystal reference at 2.0 A",
+   "call": "estimate",
+   "args": [
+    0.78,
+    "xray",
+    2.0
+   ],
+   "kwargs": {
+    "rfree": 0.24
+   },
+   "expect": {
+    "half_width": 0.2171,
+    "flip": {
+     "0.23": 0.0,
+     "0.49": 0.0205,
+     "0.8": 0.457
+    }
+   }
+  },
+  {
+   "label": "experimental structure, cryo-EM reference at 3.8 A",
+   "call": "estimate",
+   "args": [
+    0.78,
+    "em",
+    3.8
+   ],
+   "kwargs": {},
+   "expect": {
+    "half_width": 0.284,
+    "flip": {
+     "0.23": 0.0,
+     "0.49": 0.0205,
+     "0.8": 0.457
+    }
+   }
+  },
+  {
+   "label": "experimental structure, general model, 2.4 A",
+   "call": "estimate",
+   "args": [
+    0.62,
+    "xray",
+    2.4
+   ],
+   "kwargs": {
+    "model": "general"
+   },
+   "expect": {
+    "half_width": 0.3755,
+    "flip": {
+     "0.23": 0.003,
+     "0.49": 0.0787,
+     "0.8": 0.2831
+    }
+   }
+  },
+  {
+   "label": "predicted structure, score 0.78",
+   "call": "estimate_predicted",
+   "args": [
+    0.78
+   ],
+   "kwargs": {},
+   "expect": {
+    "category": "success",
+    "half_width": 0.1,
+    "flip": {
+     "0.23": 0.0,
+     "0.8": 0.4316
+    }
+   }
+  },
+  {
+   "label": "predicted structure, score 0.15",
+   "call": "estimate_predicted",
+   "args": [
+    0.15
+   ],
+   "kwargs": {},
+   "expect": {
+    "category": "incorrect",
+    "half_width": 0.0079,
+    "flip": {
+     "0.23": 0.0003,
+     "0.8": 0.0
+    }
+   }
+  },
+  {
+   "label": "predicted structure, score 0.85",
+   "call": "estimate_predicted",
+   "args": [
+    0.85
+   ],
+   "kwargs": {},
+   "expect": {
+    "category": "success",
+    "half_width": 0.1,
+    "flip": {
+     "0.23": 0.0,
+     "0.8": 0.2133
+    }
+   }
+  },
+  {
+   "label": "threshold 0.23",
+   "call": "crossing",
+   "args": [
+    0.23
+   ],
+   "kwargs": {},
+   "expect": {
+    "experimental": {
+     "fraction": 0.0051,
+     "ci": [
+      0.002,
+      0.0087
+     ]
+    },
+    "predicted": {
+     "fraction": 0.005,
+     "ci": [
+      0.0012,
+      0.0124
+     ]
+    },
+    "predicted_all": {
+     "fraction": 0.0015,
+     "ci": [
+      0.0003,
+      0.0033
+     ]
+    }
+   }
+  },
+  {
+   "label": "threshold 0.60",
+   "call": "crossing",
+   "args": [
+    0.6
+   ],
+   "kwargs": {},
+   "expect": {
+    "experimental": {
+     "fraction": 0.0692,
+     "ci": [
+      0.0468,
+      0.0934
+     ]
+    },
+    "predicted": {
+     "fraction": 0.021,
+     "ci": [
+      0.0048,
+      0.0501
+     ]
+    },
+    "predicted_all": {
+     "fraction": 0.0064,
+     "ci": [
+      0.0013,
+      0.0147
+     ]
+    }
+   }
+  },
+  {
+   "label": "threshold 0.80",
+   "call": "crossing",
+   "args": [
+    0.8
+   ],
+   "kwargs": {},
+   "expect": {
+    "experimental": {
+     "fraction": 0.1841,
+     "ci": [
+      0.1546,
+      0.2147
+     ]
+    },
+    "predicted": {
+     "fraction": 0.2305,
+     "ci": [
+      0.1524,
+      0.2801
+     ]
+    },
+    "predicted_all": {
+     "fraction": 0.07,
+     "ci": [
+      0.0321,
+      0.1055
+     ]
+    }
+   }
+  },
+  {
+   "label": "change of the verdict at 0.80, score 0.83",
+   "call": "change_probability",
+   "args": [
+    0.83,
+    0.8
+   ],
+   "kwargs": {},
+   "expect": 0.35454545454545455
+  },
+  {
+   "label": "change of the verdict at 0.23, score 0.25",
+   "call": "change_probability",
+   "args": [
+    0.25,
+    0.23
+   ],
+   "kwargs": {},
+   "expect": 0.28888888888888886
+  },
+  {
+   "label": "comparison of three methods on 24 targets",
+   "call": "compare",
+   "args": [
+    [
+     {
+      "target": "t01",
+      "entry": "e01",
+      "model": "A",
+      "dockq": 0.91
+     },
+     {
+      "target": "t01",
+      "entry": "e01",
+      "model": "B",
+      "dockq": 0.85
+     },
+     {
+      "target": "t01",
+      "entry": "e01",
+      "model": "C",
+      "dockq": 0.55
+     },
+     {
+      "target": "t02",
+      "entry": "e01",
+      "model": "A",
+      "dockq": 0.84
+     },
+     {
+      "target": "t02",
+      "entry": "e01",
+      "model": "B",
+      "dockq": 0.84
+     },
+     {
+      "target": "t02",
+      "entry": "e01",
+      "model": "C",
+      "dockq": 0.5
+     },
+     {
+      "target": "t03",
+      "entry": "e02",
+      "model": "A",
+      "dockq": 0.82
+     },
+     {
+      "target": "t03",
+      "entry": "e02",
+      "model": "B",
+      "dockq": 0.88
+     },
+     {
+      "target": "t03",
+      "entry": "e02",
+      "model": "C",
+      "dockq": 0.49
+     },
+     {
+      "target": "t04",
+      "entry": "e02",
+      "model": "A",
+      "dockq": 0.79
+     },
+     {
+      "target": "t04",
+      "entry": "e02",
+      "model": "B",
+      "dockq": 0.76
+     },
+     {
+      "target": "t04",
+      "entry": "e02",
+      "model": "C",
+      "dockq": 0.47
+     },
+     {
+      "target": "t05",
+      "entry": "e03",
+      "model": "A",
+      "dockq": 0.77
+     },
+     {
+      "target": "t05",
+      "entry": "e03",
+      "model": "B",
+      "dockq": 0.8
+     },
+     {
+      "target": "t05",
+      "entry": "e03",
+      "model": "C",
+      "dockq": 0.46
+     },
+     {
+      "target": "t06",
+      "entry": "e03",
+      "model": "A",
+      "dockq": 0.66
+     },
+     {
+      "target": "t06",
+      "entry": "e03",
+      "model": "B",
+      "dockq": 0.6
+     },
+     {
+      "target": "t06",
+      "entry": "e03",
+      "model": "C",
+      "dockq": 0.4
+     },
+     {
+      "target": "t07",
+      "entry": "e04",
+      "model": "A",
+      "dockq": 0.52
+     },
+     {
+      "target": "t07",
+      "entry": "e04",
+      "model": "B",
+      "dockq": 0.52
+     },
+     {
+      "target": "t07",
+      "entry": "e04",
+      "model": "C",
+      "dockq": 0.31
+     },
+     {
+      "target": "t08",
+      "entry": "e04",
+      "model": "A",
+      "dockq": 0.48
+     },
+     {
+      "target": "t08",
+      "entry": "e04",
+      "model": "B",
+      "dockq": 0.54
+     },
+     {
+      "target": "t08",
+      "entry": "e04",
+      "model": "C",
+      "dockq": 0.29
+     },
+     {
+      "target": "t09",
+      "entry": "e05",
+      "model": "A",
+      "dockq": 0.31
+     },
+     {
+      "target": "t09",
+      "entry": "e05",
+      "model": "B",
+      "dockq": 0.28
+     },
+     {
+      "target": "t09",
+      "entry": "e05",
+      "model": "C",
+      "dockq": 0.19
+     },
+     {
+      "target": "t10",
+      "entry": "e05",
+      "model": "A",
+      "dockq": 0.24
+     },
+     {
+      "target": "t10",
+      "entry": "e05",
+      "model": "B",
+      "dockq": 0.27
+     },
+     {
+      "target": "t10",
+      "entry": "e05",
+      "model": "C",
+      "dockq": 0.14
+     },
+     {
+      "target": "t11",
+      "entry": "e06",
+      "model": "A",
+      "dockq": 0.22
+     },
+     {
+      "target": "t11",
+      "entry": "e06",
+      "model": "B",
+      "dockq": 0.16
+     },
+     {
+      "target": "t11",
+      "entry": "e06",
+      "model": "C",
+      "dockq": 0.13
+     },
+     {
+      "target": "t12",
+      "entry": "e06",
+      "model": "A",
+      "dockq": 0.12
+     },
+     {
+      "target": "t12",
+      "entry": "e06",
+      "model": "B",
+      "dockq": 0.12
+     },
+     {
+      "target": "t12",
+      "entry": "e06",
+      "model": "C",
+      "dockq": 0.07
+     },
+     {
+      "target": "t13",
+      "entry": "e07",
+      "model": "A",
+      "dockq": 0.05
+     },
+     {
+      "target": "t13",
+      "entry": "e07",
+      "model": "B",
+      "dockq": 0.11
+     },
+     {
+      "target": "t13",
+      "entry": "e07",
+      "model": "C",
+      "dockq": 0.03
+     },
+     {
+      "target": "t14",
+      "entry": "e07",
+      "model": "A",
+      "dockq": 0.88
+     },
+     {
+      "target": "t14",
+      "entry": "e07",
+      "model": "B",
+      "dockq": 0.85
+     },
+     {
+      "target": "t14",
+      "entry": "e07",
+      "model": "C",
+      "dockq": 0.53
+     },
+     {
+      "target": "t15",
+      "entry": "e08",
+      "model": "A",
+      "dockq": 0.81
+     },
+     {
+      "target": "t15",
+      "entry": "e08",
+      "model": "B",
+      "dockq": 0.84
+     },
+     {
+      "target": "t15",
+      "entry": "e08",
+      "model": "C",
+      "dockq": 0.49
+     },
+     {
+      "target": "t16",
+      "entry": "e08",
+      "model": "A",
+      "dockq": 0.74
+     },
+     {
+      "target": "t16",
+      "entry": "e08",
+      "model": "B",
+      "dockq": 0.68
+     },
+     {
+      "target": "t16",
+      "entry": "e08",
+      "model": "C",
+      "dockq": 0.44
+     },
+     {
+      "target": "t17",
+      "entry": "e09",
+      "model": "A",
+      "dockq": 0.61
+     },
+     {
+      "target": "t17",
+      "entry": "e09",
+      "model": "B",
+      "dockq": 0.61
+     },
+     {
+      "target": "t17",
+      "entry": "e09",
+      "model": "C",
+      "dockq": 0.37
+     },
+     {
+      "target": "t18",
+      "entry": "e09",
+      "model": "A",
+      "dockq": 0.45
+     },
+     {
+      "target": "t18",
+      "entry": "e09",
+      "model": "B",
+      "dockq": 0.51
+     },
+     {
+      "target": "t18",
+      "entry": "e09",
+      "model": "C",
+      "dockq": 0.27
+     },
+     {
+      "target": "t19",
+      "entry": "e10",
+      "model": "A",
+      "dockq": 0.2
+     },
+     {
+      "target": "t19",
+      "entry": "e10",
+      "model": "B",
+      "dockq": 0.17
+     },
+     {
+      "target": "t19",
+      "entry": "e10",
+      "model": "C",
+      "dockq": 0.12
+     },
+     {
+      "target": "t20",
+      "entry": "e10",
+      "model": "A",
+      "dockq": 0.03
+     },
+     {
+      "target": "t20",
+      "entry": "e10",
+      "model": "B",
+      "dockq": 0.06
+     },
+     {
+      "target": "t20",
+      "entry": "e10",
+      "model": "C",
+      "dockq": 0.02
+     },
+     {
+      "target": "t21",
+      "entry": "e11",
+      "model": "A",
+      "dockq": 0.86
+     },
+     {
+      "target": "t21",
+      "entry": "e11",
+      "model": "B",
+      "dockq": 0.8
+     },
+     {
+      "target": "t21",
+      "entry": "e11",
+      "model": "C",
+      "dockq": 0.52
+     },
+     {
+      "target": "t22",
+      "entry": "e11",
+      "model": "A",
+      "dockq": 0.79
+     },
+     {
+      "target": "t22",
+      "entry": "e11",
+      "model": "B",
+      "dockq": 0.79
+     },
+     {
+      "target": "t22",
+      "entry": "e11",
+      "model": "C",
+      "dockq": 0.47
+     },
+     {
+      "target": "t23",
+      "entry": "e12",
+      "model": "A",
+      "dockq": 0.5
+     },
+     {
+      "target": "t23",
+      "entry": "e12",
+      "model": "B",
+      "dockq": 0.56
+     },
+     {
+      "target": "t23",
+      "entry": "e12",
+      "model": "C",
+      "dockq": 0.3
+     },
+     {
+      "target": "t24",
+      "entry": "e12",
+      "model": "A",
+      "dockq": 0.1
+     },
+     {
+      "target": "t24",
+      "entry": "e12",
+      "model": "B",
+      "dockq": 0.07
+     },
+     {
+      "target": "t24",
+      "entry": "e12",
+      "model": "C",
+      "dockq": 0.06
+     }
+    ]
+   ],
+   "kwargs": {
+    "group": "entry",
+    "n_boot": 200
+   },
+   "expect": {
+    "by_threshold": {
+     "0.23": {
+      "methods": {
+       "A": {
+        "rate": 0.75,
+        "sampling": {
+         "ci": [
+          0.5406249999999999,
+          0.9583333333333334
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": 2,
+        "exchange": {
+         "expected_changes": 0.48035557812000523,
+         "range": [
+          0.7083333333333334,
+          0.75
+         ]
+        }
+       },
+       "B": {
+        "rate": 0.75,
+        "sampling": {
+         "ci": [
+          0.5406249999999999,
+          0.9583333333333334
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": 2,
+        "exchange": {
+         "expected_changes": 0.30170718865760326,
+         "range": [
+          0.6666666666666666,
+          0.75
+         ]
+        }
+       },
+       "C": {
+        "rate": 0.6666666666666666,
+        "sampling": {
+         "ci": [
+          0.415625,
+          0.875
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": 4,
+        "exchange": {
+         "expected_changes": 0.4098350914800398,
+         "range": [
+          0.5833333333333334,
+          0.6666666666666666
+         ]
+        }
+       }
+      },
+      "pairs": [
+       {
+        "a": "A",
+        "b": "B",
+        "difference": 0.0,
+        "sampling": {
+         "ci": [
+          0.0,
+          0.0
+         ]
+        },
+        "smallest_resolvable_difference": null,
+        "exchange": {
+         "independent": {
+          "range": [
+           -0.041666666666666664,
+           0.041666666666666664
+          ],
+          "order_not_kept": null
+         },
+         "together": {
+          "range": [
+           -0.041666666666666664,
+           0.041666666666666664
+          ],
+          "order_not_kept": null
+         }
+        }
+       },
+       {
+        "a": "A",
+        "b": "C",
+        "difference": 0.08333333333333333,
+        "sampling": {
+         "ci": [
+          0.0,
+          0.25
+         ]
+        },
+        "smallest_resolvable_difference": 0.17734613685065626,
+        "exchange": {
+         "independent": {
+          "range": [
+           0.041666666666666664,
+           0.16666666666666666
+          ],
+          "order_not_kept": 0.016860473658580673
+         },
+         "together": {
+          "range": [
+           0.041666666666666664,
+           0.16666666666666666
+          ],
+          "order_not_kept": 0.013103206856241369
+         }
+        }
+       },
+       {
+        "a": "B",
+        "b": "C",
+        "difference": 0.08333333333333333,
+        "sampling": {
+         "ci": [
+          0.0,
+          0.25
+         ]
+        },
+        "smallest_resolvable_difference": 0.17734613685065626,
+        "exchange": {
+         "independent": {
+          "range": [
+           0.041666666666666664,
+           0.16666666666666666
+          ],
+          "order_not_kept": 0.017291241404327064
+         },
+         "together": {
+          "range": [
+           0.041666666666666664,
+           0.16666666666666666
+          ],
+          "order_not_kept": 0.01379814914229234
+         }
+        }
+       }
+      ]
+     },
+     "0.49": {
+      "methods": {
+       "A": {
+        "rate": 0.5833333333333334,
+        "sampling": {
+         "ci": [
+          0.375,
+          0.8333333333333334
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": 4,
+        "exchange": {
+         "expected_changes": 1.3093567251461988,
+         "range": [
+          0.5,
+          0.6666666666666666
+         ]
+        }
+       },
+       "B": {
+        "rate": 0.6666666666666666,
+        "sampling": {
+         "ci": [
+          0.415625,
+          0.875
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": 4,
+        "exchange": {
+         "expected_changes": 0.7675438596491229,
+         "range": [
+          0.5833333333333334,
+          0.7083333333333334
+         ]
+        }
+       },
+       "C": {
+        "rate": 0.25,
+        "sampling": {
+         "ci": [
+          0.08333333333333333,
+          0.4166666666666667
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": 11,
+        "exchange": {
+         "expected_changes": 3.2760233918128656,
+         "range": [
+          0.125,
+          0.375
+         ]
+        }
+       }
+      },
+      "pairs": [
+       {
+        "a": "A",
+        "b": "B",
+        "difference": -0.08333333333333333,
+        "sampling": {
+         "ci": [
+          -0.20833333333333334,
+          0.0
+         ]
+        },
+        "smallest_resolvable_difference": 0.13377533171038677,
+        "exchange": {
+         "independent": {
+          "range": [
+           -0.16666666666666666,
+           0.041666666666666664
+          ],
+          "order_not_kept": 0.27438271550477417
+         },
+         "together": {
+          "range": [
+           -0.125,
+           0.0
+          ],
+          "order_not_kept": 0.19857002625999962
+         }
+        }
+       },
+       {
+        "a": "A",
+        "b": "C",
+        "difference": 0.3333333333333333,
+        "sampling": {
+         "ci": [
+          0.16666666666666666,
+          0.5010416666666669
+         ]
+        },
+        "smallest_resolvable_difference": 0.2683032792382249,
+        "exchange": {
+         "independent": {
+          "range": [
+           0.16666666666666666,
+           0.4583333333333333
+          ],
+          "order_not_kept": 3.3138761947976197e-05
+         },
+         "together": {
+          "range": [
+           0.20833333333333334,
+           0.4583333333333333
+          ],
+          "order_not_kept": 2.186925636584016e-06
+         }
+        }
+       },
+       {
+        "a": "B",
+        "b": "C",
+        "difference": 0.4166666666666667,
+        "sampling": {
+         "ci": [
+          0.20833333333333334,
+          0.6260416666666669
+         ]
+        },
+        "smallest_resolvable_difference": 0.3495488972983479,
+        "exchange": {
+         "independent": {
+          "range": [
+           0.25,
+           0.5
+          ],
+          "order_not_kept": 1.7169148477895001e-06
+         },
+         "together": {
+          "range": [
+           0.25,
+           0.5
+          ],
+          "order_not_kept": 9.891112959407299e-08
+         }
+        }
+       }
+      ]
+     },
+     "0.8": {
+      "methods": {
+       "A": {
+        "rate": 0.25,
+        "sampling": {
+         "ci": [
+          0.08333333333333333,
+          0.4166666666666667
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": 9,
+        "exchange": {
+         "expected_changes": 3.2002678607941766,
+         "range": [
+          0.16666666666666666,
+          0.375
+         ]
+        }
+       },
+       "B": {
+        "rate": 0.2916666666666667,
+        "sampling": {
+         "ci": [
+          0.125,
+          0.5
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": 9,
+        "exchange": {
+         "expected_changes": 3.187719298245614,
+         "range": [
+          0.125,
+          0.3333333333333333
+         ]
+        }
+       },
+       "C": {
+        "rate": 0.0,
+        "sampling": {
+         "ci": [
+          0.0,
+          0.0
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": 0,
+        "exchange": {
+         "expected_changes": 0.16228070175438597,
+         "range": [
+          0.0,
+          0.041666666666666664
+         ]
+        }
+       }
+      },
+      "pairs": [
+       {
+        "a": "A",
+        "b": "B",
+        "difference": -0.041666666666666664,
+        "sampling": {
+         "ci": [
+          -0.125,
+          0.0
+         ]
+        },
+        "smallest_resolvable_difference": 0.09634804423709592,
+        "exchange": {
+         "independent": {
+          "range": [
+           -0.125,
+           0.16666666666666666
+          ],
+          "order_not_kept": 0.7151648086882326
+         },
+         "together": {
+          "range": [
+           -0.041666666666666664,
+           0.125
+          ],
+          "order_not_kept": 0.8357862937144949
+         }
+        }
+       },
+       {
+        "a": "A",
+        "b": "C",
+        "difference": 0.25,
+        "sampling": {
+         "ci": [
+          0.08333333333333333,
+          0.4166666666666667
+         ]
+        },
+        "smallest_resolvable_difference": 0.2503460475145686,
+        "exchange": {
+         "independent": {
+          "range": [
+           0.125,
+           0.375
+          ],
+          "order_not_kept": 5.393698372701895e-05
+         },
+         "together": {
+          "range": [
+           0.125,
+           0.375
+          ],
+          "order_not_kept": 1.793459972326672e-06
+         }
+        }
+       },
+       {
+        "a": "B",
+        "b": "C",
+        "difference": 0.2916666666666667,
+        "sampling": {
+         "ci": [
+          0.125,
+          0.5
+         ]
+        },
+        "smallest_resolvable_difference": 0.2673922676063657,
+        "exchange": {
+         "independent": {
+          "range": [
+           0.125,
+           0.3333333333333333
+          ],
+          "order_not_kept": 0.0002940827034883602
+         },
+         "together": {
+          "range": [
+           0.125,
+           0.3333333333333333
+          ],
+          "order_not_kept": 5.476987041314292e-05
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  },
+  {
+   "label": "other protein complexes: change at 0.80, score 0.83",
+   "call": "change_probability",
+   "args": [
+    0.83,
+    0.8
+   ],
+   "kwargs": {
+    "table": "general"
+   },
+   "expect": 0.3076923076923077
+  },
+  {
+   "label": "other protein complexes: the same comparison",
+   "call": "compare",
+   "args": [
+    [
+     {
+      "target": "t01",
+      "entry": "e01",
+      "model": "A",
+      "dockq": 0.91
+     },
+     {
+      "target": "t01",
+      "entry": "e01",
+      "model": "B",
+      "dockq": 0.85
+     },
+     {
+      "target": "t01",
+      "entry": "e01",
+      "model": "C",
+      "dockq": 0.55
+     },
+     {
+      "target": "t02",
+      "entry": "e01",
+      "model": "A",
+      "dockq": 0.84
+     },
+     {
+      "target": "t02",
+      "entry": "e01",
+      "model": "B",
+      "dockq": 0.84
+     },
+     {
+      "target": "t02",
+      "entry": "e01",
+      "model": "C",
+      "dockq": 0.5
+     },
+     {
+      "target": "t03",
+      "entry": "e02",
+      "model": "A",
+      "dockq": 0.82
+     },
+     {
+      "target": "t03",
+      "entry": "e02",
+      "model": "B",
+      "dockq": 0.88
+     },
+     {
+      "target": "t03",
+      "entry": "e02",
+      "model": "C",
+      "dockq": 0.49
+     },
+     {
+      "target": "t04",
+      "entry": "e02",
+      "model": "A",
+      "dockq": 0.79
+     },
+     {
+      "target": "t04",
+      "entry": "e02",
+      "model": "B",
+      "dockq": 0.76
+     },
+     {
+      "target": "t04",
+      "entry": "e02",
+      "model": "C",
+      "dockq": 0.47
+     },
+     {
+      "target": "t05",
+      "entry": "e03",
+      "model": "A",
+      "dockq": 0.77
+     },
+     {
+      "target": "t05",
+      "entry": "e03",
+      "model": "B",
+      "dockq": 0.8
+     },
+     {
+      "target": "t05",
+      "entry": "e03",
+      "model": "C",
+      "dockq": 0.46
+     },
+     {
+      "target": "t06",
+      "entry": "e03",
+      "model": "A",
+      "dockq": 0.66
+     },
+     {
+      "target": "t06",
+      "entry": "e03",
+      "model": "B",
+      "dockq": 0.6
+     },
+     {
+      "target": "t06",
+      "entry": "e03",
+      "model": "C",
+      "dockq": 0.4
+     },
+     {
+      "target": "t07",
+      "entry": "e04",
+      "model": "A",
+      "dockq": 0.52
+     },
+     {
+      "target": "t07",
+      "entry": "e04",
+      "model": "B",
+      "dockq": 0.52
+     },
+     {
+      "target": "t07",
+      "entry": "e04",
+      "model": "C",
+      "dockq": 0.31
+     },
+     {
+      "target": "t08",
+      "entry": "e04",
+      "model": "A",
+      "dockq": 0.48
+     },
+     {
+      "target": "t08",
+      "entry": "e04",
+      "model": "B",
+      "dockq": 0.54
+     },
+     {
+      "target": "t08",
+      "entry": "e04",
+      "model": "C",
+      "dockq": 0.29
+     },
+     {
+      "target": "t09",
+      "entry": "e05",
+      "model": "A",
+      "dockq": 0.31
+     },
+     {
+      "target": "t09",
+      "entry": "e05",
+      "model": "B",
+      "dockq": 0.28
+     },
+     {
+      "target": "t09",
+      "entry": "e05",
+      "model": "C",
+      "dockq": 0.19
+     },
+     {
+      "target": "t10",
+      "entry": "e05",
+      "model": "A",
+      "dockq": 0.24
+     },
+     {
+      "target": "t10",
+      "entry": "e05",
+      "model": "B",
+      "dockq": 0.27
+     },
+     {
+      "target": "t10",
+      "entry": "e05",
+      "model": "C",
+      "dockq": 0.14
+     },
+     {
+      "target": "t11",
+      "entry": "e06",
+      "model": "A",
+      "dockq": 0.22
+     },
+     {
+      "target": "t11",
+      "entry": "e06",
+      "model": "B",
+      "dockq": 0.16
+     },
+     {
+      "target": "t11",
+      "entry": "e06",
+      "model": "C",
+      "dockq": 0.13
+     },
+     {
+      "target": "t12",
+      "entry": "e06",
+      "model": "A",
+      "dockq": 0.12
+     },
+     {
+      "target": "t12",
+      "entry": "e06",
+      "model": "B",
+      "dockq": 0.12
+     },
+     {
+      "target": "t12",
+      "entry": "e06",
+      "model": "C",
+      "dockq": 0.07
+     },
+     {
+      "target": "t13",
+      "entry": "e07",
+      "model": "A",
+      "dockq": 0.05
+     },
+     {
+      "target": "t13",
+      "entry": "e07",
+      "model": "B",
+      "dockq": 0.11
+     },
+     {
+      "target": "t13",
+      "entry": "e07",
+      "model": "C",
+      "dockq": 0.03
+     },
+     {
+      "target": "t14",
+      "entry": "e07",
+      "model": "A",
+      "dockq": 0.88
+     },
+     {
+      "target": "t14",
+      "entry": "e07",
+      "model": "B",
+      "dockq": 0.85
+     },
+     {
+      "target": "t14",
+      "entry": "e07",
+      "model": "C",
+      "dockq": 0.53
+     },
+     {
+      "target": "t15",
+      "entry": "e08",
+      "model": "A",
+      "dockq": 0.81
+     },
+     {
+      "target": "t15",
+      "entry": "e08",
+      "model": "B",
+      "dockq": 0.84
+     },
+     {
+      "target": "t15",
+      "entry": "e08",
+      "model": "C",
+      "dockq": 0.49
+     },
+     {
+      "target": "t16",
+      "entry": "e08",
+      "model": "A",
+      "dockq": 0.74
+     },
+     {
+      "target": "t16",
+      "entry": "e08",
+      "model": "B",
+      "dockq": 0.68
+     },
+     {
+      "target": "t16",
+      "entry": "e08",
+      "model": "C",
+      "dockq": 0.44
+     },
+     {
+      "target": "t17",
+      "entry": "e09",
+      "model": "A",
+      "dockq": 0.61
+     },
+     {
+      "target": "t17",
+      "entry": "e09",
+      "model": "B",
+      "dockq": 0.61
+     },
+     {
+      "target": "t17",
+      "entry": "e09",
+      "model": "C",
+      "dockq": 0.37
+     },
+     {
+      "target": "t18",
+      "entry": "e09",
+      "model": "A",
+      "dockq": 0.45
+     },
+     {
+      "target": "t18",
+      "entry": "e09",
+      "model": "B",
+      "dockq": 0.51
+     },
+     {
+      "target": "t18",
+      "entry": "e09",
+      "model": "C",
+      "dockq": 0.27
+     },
+     {
+      "target": "t19",
+      "entry": "e10",
+      "model": "A",
+      "dockq": 0.2
+     },
+     {
+      "target": "t19",
+      "entry": "e10",
+      "model": "B",
+      "dockq": 0.17
+     },
+     {
+      "target": "t19",
+      "entry": "e10",
+      "model": "C",
+      "dockq": 0.12
+     },
+     {
+      "target": "t20",
+      "entry": "e10",
+      "model": "A",
+      "dockq": 0.03
+     },
+     {
+      "target": "t20",
+      "entry": "e10",
+      "model": "B",
+      "dockq": 0.06
+     },
+     {
+      "target": "t20",
+      "entry": "e10",
+      "model": "C",
+      "dockq": 0.02
+     },
+     {
+      "target": "t21",
+      "entry": "e11",
+      "model": "A",
+      "dockq": 0.86
+     },
+     {
+      "target": "t21",
+      "entry": "e11",
+      "model": "B",
+      "dockq": 0.8
+     },
+     {
+      "target": "t21",
+      "entry": "e11",
+      "model": "C",
+      "dockq": 0.52
+     },
+     {
+      "target": "t22",
+      "entry": "e11",
+      "model": "A",
+      "dockq": 0.79
+     },
+     {
+      "target": "t22",
+      "entry": "e11",
+      "model": "B",
+      "dockq": 0.79
+     },
+     {
+      "target": "t22",
+      "entry": "e11",
+      "model": "C",
+      "dockq": 0.47
+     },
+     {
+      "target": "t23",
+      "entry": "e12",
+      "model": "A",
+      "dockq": 0.5
+     },
+     {
+      "target": "t23",
+      "entry": "e12",
+      "model": "B",
+      "dockq": 0.56
+     },
+     {
+      "target": "t23",
+      "entry": "e12",
+      "model": "C",
+      "dockq": 0.3
+     },
+     {
+      "target": "t24",
+      "entry": "e12",
+      "model": "A",
+      "dockq": 0.1
+     },
+     {
+      "target": "t24",
+      "entry": "e12",
+      "model": "B",
+      "dockq": 0.07
+     },
+     {
+      "target": "t24",
+      "entry": "e12",
+      "model": "C",
+      "dockq": 0.06
+     }
+    ]
+   ],
+   "kwargs": {
+    "group": "entry",
+    "n_boot": 200,
+    "table": "general"
+   },
+   "expect": {
+    "by_threshold": {
+     "0.23": {
+      "methods": {
+       "A": {
+        "rate": 0.75,
+        "sampling": {
+         "ci": [
+          0.5406249999999999,
+          0.9583333333333334
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": null,
+        "exchange": {
+         "expected_changes": 1.803040734366036,
+         "range": [
+          0.5833333333333334,
+          0.75
+         ]
+        }
+       },
+       "B": {
+        "rate": 0.75,
+        "sampling": {
+         "ci": [
+          0.5406249999999999,
+          0.9583333333333334
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": null,
+        "exchange": {
+         "expected_changes": 1.678531624384266,
+         "range": [
+          0.5833333333333334,
+          0.75
+         ]
+        }
+       },
+       "C": {
+        "rate": 0.6666666666666666,
+        "sampling": {
+         "ci": [
+          0.415625,
+          0.875
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": null,
+        "exchange": {
+         "expected_changes": 2.293900029534877,
+         "range": [
+          0.4583333333333333,
+          0.6666666666666666
+         ]
+        }
+       }
+      },
+      "pairs": [
+       {
+        "a": "A",
+        "b": "B",
+        "difference": 0.0,
+        "sampling": {
+         "ci": [
+          0.0,
+          0.0
+         ]
+        },
+        "smallest_resolvable_difference": null,
+        "exchange": {
+         "independent": {
+          "range": [
+           -0.125,
+           0.125
+          ],
+          "order_not_kept": null
+         },
+         "together": {
+          "range": [
+           -0.041666666666666664,
+           0.041666666666666664
+          ],
+          "order_not_kept": null
+         }
+        }
+       },
+       {
+        "a": "A",
+        "b": "C",
+        "difference": 0.08333333333333333,
+        "sampling": {
+         "ci": [
+          0.0,
+          0.25
+         ]
+        },
+        "smallest_resolvable_difference": 0.17734613685065626,
+        "exchange": {
+         "independent": {
+          "range": [
+           -0.041666666666666664,
+           0.25
+          ],
+          "order_not_kept": 0.13933088720829365
+         },
+         "together": {
+          "range": [
+           0.0,
+           0.20833333333333334
+          ],
+          "order_not_kept": 0.026072045951909602
+         }
+        }
+       },
+       {
+        "a": "B",
+        "b": "C",
+        "difference": 0.08333333333333333,
+        "sampling": {
+         "ci": [
+          0.0,
+          0.25
+         ]
+        },
+        "smallest_resolvable_difference": 0.17734613685065626,
+        "exchange": {
+         "independent": {
+          "range": [
+           -0.041666666666666664,
+           0.25
+          ],
+          "order_not_kept": 0.12406544237025045
+         },
+         "together": {
+          "range": [
+           0.0,
+           0.20833333333333334
+          ],
+          "order_not_kept": 0.025229946157990294
+         }
+        }
+       }
+      ]
+     },
+     "0.49": {
+      "methods": {
+       "A": {
+        "rate": 0.5833333333333334,
+        "sampling": {
+         "ci": [
+          0.375,
+          0.8333333333333334
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": null,
+        "exchange": {
+         "expected_changes": 2.3366522726578336,
+         "range": [
+          0.4166666666666667,
+          0.625
+         ]
+        }
+       },
+       "B": {
+        "rate": 0.6666666666666666,
+        "sampling": {
+         "ci": [
+          0.415625,
+          0.875
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": null,
+        "exchange": {
+         "expected_changes": 2.273448740015005,
+         "range": [
+          0.4583333333333333,
+          0.6666666666666666
+         ]
+        }
+       },
+       "C": {
+        "rate": 0.25,
+        "sampling": {
+         "ci": [
+          0.08333333333333333,
+          0.4166666666666667
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": null,
+        "exchange": {
+         "expected_changes": 3.1686746987951806,
+         "range": [
+          0.08333333333333333,
+          0.3333333333333333
+         ]
+        }
+       }
+      },
+      "pairs": [
+       {
+        "a": "A",
+        "b": "B",
+        "difference": -0.08333333333333333,
+        "sampling": {
+         "ci": [
+          -0.20833333333333334,
+          0.0
+         ]
+        },
+        "smallest_resolvable_difference": 0.13377533171038677,
+        "exchange": {
+         "independent": {
+          "range": [
+           -0.20833333333333334,
+           0.125
+          ],
+          "order_not_kept": 0.364289654150631
+         },
+         "together": {
+          "range": [
+           -0.125,
+           0.041666666666666664
+          ],
+          "order_not_kept": 0.23033401234382844
+         }
+        }
+       },
+       {
+        "a": "A",
+        "b": "C",
+        "difference": 0.3333333333333333,
+        "sampling": {
+         "ci": [
+          0.16666666666666666,
+          0.5010416666666669
+         ]
+        },
+        "smallest_resolvable_difference": 0.2683032792382249,
+        "exchange": {
+         "independent": {
+          "range": [
+           0.16666666666666666,
+           0.5
+          ],
+          "order_not_kept": 0.0003570174500893557
+         },
+         "together": {
+          "range": [
+           0.16666666666666666,
+           0.4583333333333333
+          ],
+          "order_not_kept": 2.067216507893402e-06
+         }
+        }
+       },
+       {
+        "a": "B",
+        "b": "C",
+        "difference": 0.4166666666666667,
+        "sampling": {
+         "ci": [
+          0.20833333333333334,
+          0.6260416666666669
+         ]
+        },
+        "smallest_resolvable_difference": 0.3495488972983479,
+        "exchange": {
+         "independent": {
+          "range": [
+           0.20833333333333334,
+           0.5416666666666666
+          ],
+          "order_not_kept": 7.233914342492374e-05
+         },
+         "together": {
+          "range": [
+           0.20833333333333334,
+           0.5
+          ],
+          "order_not_kept": 2.6059846481132233e-07
+         }
+        }
+       }
+      ]
+     },
+     "0.8": {
+      "methods": {
+       "A": {
+        "rate": 0.25,
+        "sampling": {
+         "ci": [
+          0.08333333333333333,
+          0.4166666666666667
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": null,
+        "exchange": {
+         "expected_changes": 3.485811377377642,
+         "range": [
+          0.125,
+          0.375
+         ]
+        }
+       },
+       "B": {
+        "rate": 0.2916666666666667,
+        "sampling": {
+         "ci": [
+          0.125,
+          0.5
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": null,
+        "exchange": {
+         "expected_changes": 3.730335628227194,
+         "range": [
+          0.125,
+          0.3333333333333333
+         ]
+        }
+       },
+       "C": {
+        "rate": 0.0,
+        "sampling": {
+         "ci": [
+          0.0,
+          0.0
+         ]
+        },
+        "verdicts_with_threshold_inside_interval": null,
+        "exchange": {
+         "expected_changes": 0.5652610441767069,
+         "range": [
+          0.0,
+          0.08333333333333333
+         ]
+        }
+       }
+      },
+      "pairs": [
+       {
+        "a": "A",
+        "b": "B",
+        "difference": -0.041666666666666664,
+        "sampling": {
+         "ci": [
+          -0.125,
+          0.0
+         ]
+        },
+        "smallest_resolvable_difference": 0.09634804423709592,
+        "exchange": {
+         "independent": {
+          "range": [
+           -0.16666666666666666,
+           0.20833333333333334
+          ],
+          "order_not_kept": 0.6999333560401193
+         },
+         "together": {
+          "range": [
+           -0.041666666666666664,
+           0.125
+          ],
+          "order_not_kept": 0.8900111434715089
+         }
+        }
+       },
+       {
+        "a": "A",
+        "b": "C",
+        "difference": 0.25,
+        "sampling": {
+         "ci": [
+          0.08333333333333333,
+          0.4166666666666667
+         ]
+        },
+        "smallest_resolvable_difference": 0.2503460475145686,
+        "exchange": {
+         "independent": {
+          "range": [
+           0.08333333333333333,
+           0.375
+          ],
+          "order_not_kept": 0.0025914520962678554
+         },
+         "together": {
+          "range": [
+           0.08333333333333333,
+           0.3333333333333333
+          ],
+          "order_not_kept": 0.0003467923541468988
+         }
+        }
+       },
+       {
+        "a": "B",
+        "b": "C",
+        "difference": 0.2916666666666667,
+        "sampling": {
+         "ci": [
+          0.125,
+          0.5
+         ]
+        },
+        "smallest_resolvable_difference": 0.2673922676063657,
+        "exchange": {
+         "independent": {
+          "range": [
+           0.08333333333333333,
+           0.3333333333333333
+          ],
+          "order_not_kept": 0.005491631825040022
+         },
+         "together": {
+          "range": [
+           0.08333333333333333,
+           0.2916666666666667
+          ],
+          "order_not_kept": 0.0008044979585240325
+         }
+        }
+       }
+      ]
+     }
+    }
+   }
+  }
+ ]
+}

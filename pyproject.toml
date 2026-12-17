@@ -1,0 +1,4 @@
+# The metadata of the package is in setup.cfg, which old and new versions of setuptools both read.
+[build-system]
+requires = ["setuptools>=40.8.0", "wheel"]
+build-backend = "setuptools.build_meta"

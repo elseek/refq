@@ -1,0 +1,223 @@
+{
+ "kind": "predicted",
+ "alpha": 0.05,
+ "grades": [
+  0.23,
+  0.49,
+  0.8
+ ],
+ "cut": 0.23,
+ "rfree": true,
+ "half_width": {
+  "incorrect": 0.007879999999999998,
+  "success": 0.0999500000000001
+ },
+ "validation": {
+  "procedure": "constants calibrated on 75% of the antibodies (the fit and calibration portions of the split) and tested on the other 25%",
+  "fixed_split": {
+   "seed": 20261115,
+   "antibodies": {
+    "calibration": 80,
+    "test": 27
+   },
+   "cases_calibration": {
+    "success": 2180,
+    "incorrect": 7775
+   },
+   "test_top_ranked": {
+    "success": {
+     "n": 368,
+     "antibodies": 13,
+     "coverage": 0.9565
+    },
+    "incorrect": {
+     "n": 928,
+     "antibodies": 25,
+     "coverage": 0.9795
+    }
+   },
+   "test_all_samples": {
+    "success": {
+     "n": 1311,
+     "antibodies": 16,
+     "coverage": 0.9649
+    },
+    "incorrect": {
+     "n": 5169,
+     "antibodies": 26,
+     "coverage": 0.9818
+    }
+   },
+   "by_class_top_ranked": {
+    "acceptable": {
+     "n": 12
+    },
+    "medium": {
+     "n": 113,
+     "antibodies": 11,
+     "coverage": 0.9469
+    },
+    "high": {
+     "n": 243,
+     "antibodies": 7,
+     "coverage": 0.9588
+    }
+   },
+   "negative_control_other_unit": 0.413
+  },
+  "divisions": {
+   "success": {
+    "coverage": {
+     "median": 0.9612,
+     "min": 0.9091,
+     "max": 0.9963,
+     "n": 20
+    },
+    "half_width": {
+     "median": 0.0994,
+     "min": 0.0932,
+     "max": 0.1067,
+     "n": 20
+    }
+   },
+   "incorrect": {
+    "coverage": {
+     "median": 0.942,
+     "min": 0.8702,
+     "max": 0.9959,
+     "n": 20
+    },
+    "half_width": {
+     "median": 0.0061,
+     "min": 0.0044,
+     "max": 0.0087,
+     "n": 20
+    }
+   }
+  },
+  "analysis_calibrated_on_25_percent": {
+   "success": {
+    "coverage": {
+     "median": 0.947,
+     "min": 0.7657,
+     "max": 1.0,
+     "n": 20
+    },
+    "half_width": {
+     "median": 0.0965,
+     "min": 0.0631,
+     "max": 0.1743,
+     "n": 20
+    }
+   },
+   "incorrect": {
+    "coverage": {
+     "median": 0.9467,
+     "min": 0.7891,
+     "max": 0.9959,
+     "n": 20
+    },
+    "half_width": {
+     "median": 0.0059,
+     "min": 0.002,
+     "max": 0.0105,
+     "n": 20
+    }
+   },
+   "by_class": {
+    "acceptable": {
+     "median": 0.8063,
+     "min": 0.8,
+     "max": 0.8125,
+     "n": 2
+    },
+    "medium": {
+     "median": 0.9416,
+     "min": 0.625,
+     "max": 1.0,
+     "n": 18
+    },
+    "high": {
+     "median": 0.9843,
+     "min": 0.8221,
+     "max": 1.0,
+     "n": 19
+    }
+   }
+  },
+  "model_left_out": {
+   "constant_interval": {
+    "Chai-1": {
+     "median": 0.994,
+     "min": 0.9612,
+     "max": 1.0,
+     "n": 19
+    },
+    "Protenix v0.5.0": {
+     "median": 0.9351,
+     "min": 0.8571,
+     "max": 1.0,
+     "n": 6
+    },
+    "Boltz-1": {
+     "median": 0.9727,
+     "min": 0.8913,
+     "max": 1.0,
+     "n": 4
+    },
+    "Boltz-2": {
+     "median": 0.9692,
+     "min": 0.9123,
+     "max": 0.9818,
+     "n": 7
+    }
+   },
+   "analysis_feature_interval": {
+    "Chai-1": {
+     "median": 1.0,
+     "min": 0.7817,
+     "max": 1.0,
+     "n": 18
+    },
+    "Protenix v0.5.0": {
+     "median": 0.8905,
+     "min": 0.7805,
+     "max": 0.9474,
+     "n": 6
+    },
+    "Boltz-1": {
+     "median": 0.9674,
+     "min": 0.8545,
+     "max": 1.0,
+     "n": 4
+    },
+    "Boltz-2": {
+     "median": 0.9692,
+     "min": 0.7368,
+     "max": 0.9811,
+     "n": 7
+    }
+   }
+  }
+ },
+ "limits": [
+  "Few antibodies have predictions that score 0.23 or above, so the coverage on antibodies held out from calibration varied between divisions of the data (90.9 to 99.6% over 20 divisions).",
+  "The width differs between prediction models. Calibrated on all but one of the models and applied to the remaining one, the median coverage was 99.4% for Chai-1, 93.5% for Protenix v0.5.0, 97.3% for Boltz-1, 96.9% for Boltz-2. The interval is not established for a model that was not used for calibration.",
+  "For predictions in the acceptable class (0.23 to 0.49) the constant interval is narrow: its coverage was 80.6% in the analysis, where the calibration used 25% of the antibodies.",
+  "The calibration used antibody-antigen complexes only."
+ ],
+ "source": {
+  "interfaces": "antibody-antigen interfaces",
+  "dockq": "DockQ v2.1.3, no_align",
+  "models": [
+   "Chai-1",
+   "Protenix v0.5.0",
+   "Boltz-1",
+   "Boltz-2"
+  ],
+  "n_cases": 16435,
+  "n_predictions_top_ranked": 3287,
+  "n_antibodies": 107,
+  "cases": "a predicted structure scored against the experimental structure of its target and against a second experimental structure of the same complex from another publication"
+ }
+}

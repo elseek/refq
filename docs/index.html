@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>refq calculator</title>
+<meta name="description" content="How far a DockQ verdict moves when the experimental reference structure is exchanged.">
+<meta name="author" content="Kwangkook Lee">
+<style>
+:root { --ink: #1b2a33; --soft: #51636e; --line: #d5dde2; --paper: #fbfcfc; --band: #f1f5f6; --teal: #0b6e8c; --teal-dark: #08556c; --warn: #8a4b12; }
+* { box-sizing: border-box; }
+html { font-size: 16px; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: "Helvetica Neue", Arial, "Segoe UI", sans-serif; line-height: 1.5; }
+.wrap { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
+header { border-bottom: 1px solid var(--line); padding: 2.2rem 0 1.4rem; }
+h1 { font-family: Cambria, Georgia, "Times New Roman", serif; font-weight: 600; font-size: 2rem; margin: 0 0 .3rem; letter-spacing: -.01em; }
+h1 span { color: var(--soft); font-size: 1rem; font-weight: 400; margin-left: .6rem; font-family: "Helvetica Neue", Arial, sans-serif; }
+header p { margin: .2rem 0 0; max-width: 46rem; color: var(--soft); }
+nav { display: flex; flex-wrap: wrap; gap: .25rem; margin: 1.4rem 0 0; }
+nav button { font: inherit; border: 1px solid var(--line); border-bottom: none; background: var(--band); color: var(--soft); padding: .55rem 1rem; border-radius: 4px 4px 0 0; cursor: pointer; }
+nav button[aria-selected="true"] { background: #fff; color: var(--ink); font-weight: 600; box-shadow: inset 0 3px 0 var(--teal); }
+nav button:focus-visible, .go:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+section.panel { display: none; background: #fff; border: 1px solid var(--line); padding: 1.4rem 1.5rem 1.6rem; margin-top: -1px; }
+section.panel.on { display: block; }
+.panel > p.lead { margin: 0 0 1.1rem; max-width: 46rem; }
+form { display: flex; flex-wrap: wrap; gap: .9rem 1.2rem; align-items: flex-end; }
+label { display: flex; flex-direction: column; font-size: .85rem; color: var(--soft); gap: .25rem; }
+input, select, textarea { font: inherit; color: var(--ink); border: 1px solid #b9c5cc; border-radius: 3px; padding: .45rem .55rem; background: #fff; }
+input[type="number"] { width: 8.5rem; font-variant-numeric: tabular-nums; }
+textarea { width: 100%; min-height: 11rem; font-family: Menlo, Consolas, monospace; font-size: .85rem; }
+.go { font: inherit; font-weight: 600; background: var(--teal); color: #fff; border: 1px solid var(--teal-dark); border-radius: 3px; padding: .5rem 1.1rem; cursor: pointer; }
+.go:hover { background: var(--teal-dark); }
+.plain { font: inherit; background: none; border: none; color: var(--teal); text-decoration: underline; cursor: pointer; padding: .5rem 0; }
+.out { margin-top: 1.4rem; }
+.out:empty { display: none; }
+.out h2 { font-family: Cambria, Georgia, serif; font-size: 1.15rem; font-weight: 600; margin: 1.5rem 0 .5rem; }
+.out h2:first-child { margin-top: 0; }
+.big { display: flex; flex-wrap: wrap; gap: 1.6rem 2.6rem; padding: 1rem 0; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--line); }
+.big div b { display: block; font-size: 1.55rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.big div span { font-size: .85rem; color: var(--soft); }
+table { border-collapse: collapse; width: 100%; margin: .4rem 0 .6rem; font-variant-numeric: tabular-nums; font-size: .93rem; }
+thead th { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--ink); text-align: right; font-weight: 600; padding: .4rem .6rem; vertical-align: bottom; }
+tbody td { padding: .32rem .6rem; text-align: right; }
+tbody tr:last-child td { border-bottom: 2px solid var(--ink); }
+th:first-child, td:first-child { text-align: left; }
+.scroll { overflow-x: auto; }
+.note { color: var(--soft); font-size: .88rem; max-width: 46rem; }
+.err { color: var(--warn); font-weight: 600; }
+ul.limits { padding-left: 1.1rem; margin: .3rem 0; color: var(--soft); font-size: .88rem; max-width: 48rem; }
+ul.limits li { margin: .25rem 0; }
+footer { color: var(--soft); font-size: .88rem; padding: 1.6rem 0 3rem; }
+footer p { margin: .35rem 0; max-width: 48rem; }
+code { font-family: Menlo, Consolas, monospace; font-size: .88em; background: var(--band); padding: .05rem .3rem; border-radius: 2px; }
+@media (max-width: 34rem) { h1 { font-size: 1.6rem; } section.panel { padding: 1rem; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>refq<span>version 0.5.0</span></h1>
+  <p>A DockQ score is read against one experimental reference structure. When another experimental structure of the same complex is used as the reference, the same assessed structure receives a different score, and it can receive a different quality class. This page reports how large that movement is.</p>
+</header>
+
+<nav role="tablist" aria-label="Kind of question">
+  <button role="tab" id="t-pred" aria-controls="p-pred" aria-selected="true">Predicted structure</button>
+  <button role="tab" id="t-exp" aria-controls="p-exp" aria-selected="false">Experimental structure</button>
+  <button role="tab" id="t-thr" aria-controls="p-thr" aria-selected="false">Threshold</button>
+  <button role="tab" id="t-bench" aria-controls="p-bench" aria-selected="false">Benchmark</button>
+</nav>
+
+<section class="panel on" id="p-pred" role="tabpanel" aria-labelledby="t-pred">
+  <p class="lead">The DockQ score of a predicted antibody–antigen complex against one experimental structure. The answer needs the score alone.</p>
+  <form id="f-pred">
+    <label>DockQ <input type="number" name="score" min="0" max="1" step="0.001" value="0.78" required></label>
+    <button class="go" type="submit">Calculate</button>
+  </form>
+  <div class="out" id="o-pred" aria-live="polite"></div>
+</section>
+
+<section class="panel" id="p-exp" role="tabpanel" aria-labelledby="t-exp">
+  <p class="lead">The DockQ score of an experimental structure against a reference, with the method, the resolution and (for a crystal structure) the Rfree of that reference.</p>
+  <form id="f-exp">
+    <label>DockQ <input type="number" name="score" min="0" max="1" step="0.001" value="0.78" required></label>
+    <label>Interface <select name="model"><option value="antibody">antibody–antigen</option><option value="general">other protein–protein</option></select></label>
+    <label>Method of the reference <select name="method"><option value="xray">X-ray crystallography</option><option value="em">cryo-EM</option></select></label>
+    <label>Resolution (Å) <input type="number" name="resolution" min="0.5" max="12" step="0.01" value="2.0" required></label>
+    <label>Rfree <input type="number" name="rfree" min="0.05" max="0.6" step="0.001" value="0.24"></label>
+    <button class="go" type="submit">Calculate</button>
+  </form>
+  <div class="out" id="o-exp" aria-live="polite"></div>
+</section>
+
+<section class="panel" id="p-thr" role="tabpanel" aria-labelledby="t-thr">
+  <p class="lead">How often the verdict at a DockQ threshold (at or above it, or below it) changes when the reference is exchanged. Thresholds from 0.05 to 0.95; antibody–antigen complexes.</p>
+  <form id="f-thr">
+    <label>Threshold <input type="number" name="threshold" min="0.05" max="0.95" step="0.01" value="0.80" required></label>
+    <button class="go" type="submit">Calculate</button>
+  </form>
+  <div class="out" id="o-thr" aria-live="polite"></div>
+</section>
+
+<section class="panel" id="p-bench" role="tabpanel" aria-labelledby="t-bench">
+  <p class="lead">The scores of one or more prediction methods on the same targets. One row for each prediction, with the columns <code>target</code>, <code>model</code> and <code>dockq</code>, separated by commas or tabs. The table stays in this browser.</p>
+  <form id="f-bench">
+    <label style="flex: 1 1 100%">Table <textarea name="rows" spellcheck="false" placeholder="target,model,dockq"></textarea></label>
+    <label>Interfaces <select name="table"><option value="antibody">antibody–antigen</option><option value="general">other protein–protein (no antibody)</option></select></label>
+    <button class="go" type="submit">Calculate</button>
+    <button class="plain" type="button" id="example">Fill in the example table</button>
+  </form>
+  <div class="out" id="o-bench" aria-live="polite"></div>
+</section>
+
+<footer>
+  <p>All calculations run in this browser with the data files of the Python package <code>refq</code> 0.5.0; nothing is sent to a server. <button class="plain" type="button" id="selfcheck" style="padding:0">Check this page against the stored answers of the package</button> <span id="selfcheck-out"></span></p>
+  <p>All scores are those of DockQ v2.1.3 run with <code>no_align</code>. The classes are incorrect (below 0.23), acceptable (0.23 to 0.49), medium (0.49 to 0.80) and high (0.80 and above). The answers describe how far a verdict moves when the reference is exchanged, not how far the assessed structure departs from the truth.</p>
+  <p>The sampling interval of a success rate and the smallest difference that a benchmark resolves need resampling and are given by the package: <code>pip install refq</code>, then <code>refq --compare table.csv</code>.</p>
+  <p>Lee, K. refq: how far a DockQ verdict moves when the reference structure is exchanged, version 0.5.0. https://doi.org/10.5281/zenodo.25316828. MIT licence. © ELSEEK Inc.</p>
+</footer>
+</div>
+<script>
+// refq in the browser: the calculations of the Python package for single cases and for the exchange of the reference in a
+// benchmark. The data files are those of the package; refq_web_check.js compares the answers with the stored self-test.
+(function (root) {
+  "use strict";
+  var EPS = 1e-9;
+
+  function round4(x) { return Number(x.toFixed(4)); }
+  function checkScore(s) {
+    if (!(typeof s === "number") || isNaN(s) || s < 0 || s > 1) { throw new Error("DockQ must lie between 0 and 1"); }
+  }
+  function classIndex(score, grades) {
+    var i = 0;
+    grades.forEach(function (g) { if (score >= g) { i += 1; } });
+    return i;
+  }
+
+  function make(D) {
+    var ready = {};
+
+    function cumulate(values, counts) {
+      var cum = [], total = 0;
+      counts.forEach(function (k) { total += k; cum.push(total); });
+      return { values: values, cum: cum, n: total };
+    }
+    function prepare(name) {
+      var t = typeof name === "string" ? D.shifts[name] : name;
+      if (!t) { throw new Error("no table of score changes for " + name); }
+      var key = typeof name === "string" ? name : null;
+      if (key && ready[key]) { return ready[key]; }
+      var r = { t: t, pools: {} }, merged = {};
+      t.classes.forEach(function (c, i) {
+        r.pools[c] = cumulate(t.pools[c].values, t.pools[c].counts);
+        if (i > 0) {
+          t.pools[c].values.forEach(function (v, j) { merged[v] = (merged[v] || 0) + t.pools[c].counts[j]; });
+        }
+      });
+      var vs = Object.keys(merged).map(Number).sort(function (a, b) { return a - b; });
+      r.pools.__success__ = cumulate(vs, vs.map(function (v) { return merged[v]; }));
+      if (key) { ready[key] = r; }
+      return r;
+    }
+    function bisectLeft(a, x) {
+      var lo = 0, hi = a.length;
+      while (lo < hi) { var mid = (lo + hi) >> 1; if (a[mid] < x) { lo = mid + 1; } else { hi = mid; } }
+      return lo;
+    }
+    function changeProbability(score, threshold, table) {
+      checkScore(score);
+      if (!(threshold > 0 && threshold < 1)) { throw new Error("the threshold must lie between 0 and 1"); }
+      var r = prepare(table || "antibody"), t = r.t;
+      var i = classIndex(score, t.grades), pool = r.pools[t.classes[i]];
+      if (pool.n < t.min_n && i > 0) { pool = r.pools.__success__; }
+      if (pool.n === 0) { return 0; }
+      var k = bisectLeft(pool.values, threshold - score - EPS);
+      var below = k ? pool.cum[k - 1] : 0;
+      return score >= threshold ? below / pool.n : (pool.n - below) / pool.n;
+    }
+
+    function query(score, table) {
+      checkScore(score);
+      var t = D.tables[table || "antibody"];
+      var c = t.classes[classIndex(score, t.grades)], row = t.rows[c];
+      return { score: score, table: table || "antibody", "class": c, n_cases: row.n, n_complexes: row.n_complexes, to: row.to,
+               changes: round4(1 - row.to[c].fraction), grades: t.grades, classes: t.classes, source: t.source || {} };
+    }
+
+    function raw(score, grades, method, resolution, rfree, near) {
+      if (near === undefined) { near = Math.min.apply(null, grades.map(function (g) { return Math.abs(score - g); })); }
+      return [score, near, resolution, method === "em" ? 1 : 0, rfree === null ? 0.30 : rfree, rfree === null ? 0 : 1];
+    }
+    function dot(c, x, b) {
+      if (c.length !== x.length) { throw new Error("model expects " + c.length + " columns, got " + x.length); }
+      var s = 0;
+      for (var i = 0; i < c.length; i += 1) { s += c[i] * x[i]; }
+      return s + b;
+    }
+    function isotonic(step, p) {
+      var xs = step.x, ys = step.y;
+      if (p <= xs[0]) { return ys[0]; }
+      if (p >= xs[xs.length - 1]) { return ys[ys.length - 1]; }
+      for (var i = 1; i < xs.length; i += 1) {
+        if (p <= xs[i]) {
+          if (xs[i] === xs[i - 1]) { return ys[i]; }
+          return ys[i - 1] + (ys[i] - ys[i - 1]) * (p - xs[i - 1]) / (xs[i] - xs[i - 1]);
+        }
+      }
+      return ys[ys.length - 1];
+    }
+    function estimate(score, method, resolution, rfree, model) {
+      checkScore(score);
+      if (!(resolution > 0)) { throw new Error("a positive resolution in angstrom is required"); }
+      model = model || "antibody";
+      var m = D.models[model], grades = m.grades;
+      if (rfree === undefined) { rfree = null; }
+      var used = rfree !== null && method !== "em" && m.rfree !== false;
+      if (!used) { rfree = null; }
+      var r = raw(score, grades, method, resolution, rfree);
+      var a = r[0], near = r[1], res = r[2], em = r[3], rf = r[4], has = r[5];
+      var x = [a, a * a, near, Math.sqrt(near + 1e-3), res, res * res, em, rf, has, em * res];
+      var half = m.q * (Math.exp(dot(m.interval.coef, x, m.interval.intercept)) + 1e-3);
+      var flip = {}, ceiling = [];
+      Object.keys(m.flip).forEach(function (t) {
+        var f = m.flip[t];
+        var z = dot(f.coef, raw(score, grades, method, resolution, rfree, Math.abs(score - Number(t))), f.intercept);
+        var v = isotonic(f.isotonic, 1 / (1 + Math.exp(-z)));
+        flip[t] = round4(v);
+        if (v >= f.isotonic.y[f.isotonic.y.length - 1] - 1e-9) { ceiling.push(t); }
+      });
+      return { score: score, model: model, method: method, resolution: resolution, rfree: rfree, rfree_used: used,
+               half_width: round4(half), interval: [round4(-half), round4(half)], coverage: 1 - m.alpha, flip: flip,
+               grades: grades, at_ceiling: ceiling, source: m.source || {} };
+    }
+
+    function estimatePredicted(score) {
+      checkScore(score);
+      var m = D.predicted, sh = D.shifts.antibody;
+      var category = score >= m.cut ? "success" : "incorrect", half = m.half_width[category], flip = {};
+      m.grades.forEach(function (t) {
+        if ((sh.per_case || []).some(function (x) { return Math.abs(t - x) < 1e-9; })) {
+          flip[String(t)] = round4(changeProbability(score, t, "antibody"));
+        }
+      });
+      return { score: score, kind: "predicted", category: category, cut: m.cut, half_width: round4(half),
+               boundaries_inside: m.grades.filter(function (g) { return score - half < g && g <= score + half; }),
+               interval: [round4(-half), round4(half)], coverage: 1 - m.alpha, flip: flip, grades: m.grades,
+               limits: m.limits || [], validation: m.validation || {}, source: m.source || {} };
+    }
+
+    function crossing(threshold) {
+      var t = D.threshold, grid = t.thresholds;
+      if (!(threshold >= grid[0] - 1e-9 && threshold <= grid[grid.length - 1] + 1e-9)) {
+        throw new Error("the threshold must lie between " + grid[0].toFixed(2) + " and " + grid[grid.length - 1].toFixed(2));
+      }
+      var j = 0;
+      grid.forEach(function (g, i) { if (Math.abs(g - threshold) < Math.abs(grid[j] - threshold)) { j = i; } });
+      var out = { threshold: threshold, read_at: grid[j], source: t.source || {} };
+      ["experimental", "predicted", "predicted_all"].forEach(function (k) {
+        var s = t[k];
+        out[k] = { fraction: s.rate[j], ci: [s.ci_low[j], s.ci_high[j]], n: s.n, n_complexes: s.n_complexes, cases: s.cases };
+      });
+      return out;
+    }
+
+    // distribution of a sum of independent integer steps; each step is a list of [value, probability]
+    function convolve(steps) {
+      var pmf = new Map([[0, 1]]);
+      steps.forEach(function (step) {
+        var moving = step.filter(function (e) { return e[1] > 0; });
+        if (moving.length === 1 && moving[0][0] === 0) { return; }
+        var next = new Map();
+        pmf.forEach(function (ps, s) {
+          moving.forEach(function (e) { next.set(s + e[0], (next.get(s + e[0]) || 0) + ps * e[1]); });
+        });
+        pmf = next;
+      });
+      return pmf;
+    }
+    function summarize(pmf) {
+      var ks = Array.from(pmf.keys()).sort(function (a, b) { return a - b; });
+      var acc = 0, lo = null, hi = null;
+      ks.forEach(function (k) {
+        acc += pmf.get(k);
+        if (lo === null && acc >= 0.025 - 1e-12) { lo = k; }
+        if (hi === null && acc >= 0.975 - 1e-12) { hi = k; }
+      });
+      return { low: lo, high: hi === null ? ks[ks.length - 1] : hi };
+    }
+    function pairSteps(va, pa, vb, pb) {
+      var sa = va ? -1 : 1, sb = vb ? -1 : 1;
+      function step(both) {
+        var out = new Map();
+        [[0, 1 - pa - pb + both], [sa, pa - both], [-sb, pb - both], [sa - sb, both]].forEach(function (e) {
+          if (e[1] > 0) { out.set(e[0], (out.get(e[0]) || 0) + e[1]); }
+        });
+        return Array.from(out.entries());
+      }
+      var together = va === vb ? Math.min(pa, pb) : Math.max(0, pa + pb - 1);
+      return [step(pa * pb), step(together)];
+    }
+    function orderNotKept(pmf, d0) {
+      if (d0 === 0) { return null; }
+      var s = 0;
+      pmf.forEach(function (p, k) { if (d0 > 0 ? d0 + k <= 0 : d0 + k >= 0) { s += p; } });
+      return s;
+    }
+
+    // rows: [{target, model, dockq}]. The part of a comparison that needs no resampling: the rates, the verdicts expected to
+    // change when the reference is exchanged, and the ranges of the rates and of their differences after the exchange.
+    function exchange(rows, table, thresholds) {
+      table = table || "antibody";
+      var sh = prepare(table).t, pred = table === "general" ? null : D.predicted;
+      var grades = (thresholds && thresholds.length ? thresholds : sh.grades).map(Number);
+      var data = {};
+      rows.forEach(function (r) {
+        var m = String(r.model).trim(), tg = String(r.target).trim(), s = Number(r.dockq);
+        if (m === "" || tg === "") { throw new Error("a row lacks its target or its method"); }
+        if (r.dockq === "" || r.dockq === null || r.dockq === undefined || isNaN(s)) {
+          throw new Error("the score of " + tg + " by " + m + " is not a number");
+        }
+        checkScore(s);
+        data[m] = data[m] || {};
+        if (Object.prototype.hasOwnProperty.call(data[m], tg)) { throw new Error(tg + " appears more than once for " + m); }
+        data[m][tg] = s;
+      });
+      var models = Object.keys(data).sort();
+      if (!models.length) { throw new Error("the table holds no predictions"); }
+      function given(kind, t) {
+        return ((sh.validated || {})[kind] || []).some(function (x) { return Math.abs(t - x) < 1e-9; });
+      }
+      var res = { table: table, thresholds: grades, methods: models, by_threshold: {}, limits: sh.limits || [] };
+      grades.forEach(function (t) {
+        var block = { methods: {}, pairs: [] }, prob = {};
+        models.forEach(function (m) {
+          prob[m] = {};
+          var steps = [], succ = 0, inside = pred ? 0 : null, total = 0, tgs = Object.keys(data[m]);
+          tgs.forEach(function (tg) {
+            var s = data[m][tg], v = s >= t, p = changeProbability(s, t, table);
+            prob[m][tg] = p;
+            total += p;
+            succ += v ? 1 : 0;
+            if (pred) {
+              var h = pred.half_width[s >= pred.cut ? "success" : "incorrect"];
+              if (s - h < t && t <= s + h) { inside += 1; }
+            }
+            steps.push([[v ? -1 : 1, p], [0, 1 - p]]);
+          });
+          var n = tgs.length, ex = summarize(convolve(steps));
+          block.methods[m] = { n: n, successes: succ, rate: succ / n, verdicts_with_threshold_inside_interval: inside,
+                               exchange: given("rate", t) ? { expected_changes: total, range: [(succ + ex.low) / n, (succ + ex.high) / n] } : null };
+        });
+        models.forEach(function (a, i) {
+          models.slice(i + 1).forEach(function (b) {
+            var common = Object.keys(data[a]).filter(function (tg) { return Object.prototype.hasOwnProperty.call(data[b], tg); }).sort();
+            var n = common.length;
+            if (!n) { return; }
+            var ind = [], tog = [], d0 = 0;
+            common.forEach(function (tg) {
+              var va = data[a][tg] >= t, vb = data[b][tg] >= t;
+              d0 += (va ? 1 : 0) - (vb ? 1 : 0);
+              var s = pairSteps(va, prob[a][tg], vb, prob[b][tg]);
+              ind.push(s[0]);
+              tog.push(s[1]);
+            });
+            var exch = null;
+            if (given("difference", t)) {
+              exch = {};
+              [["independent", ind], ["together", tog]].forEach(function (e) {
+                var pmf = convolve(e[1]), sm = summarize(pmf);
+                exch[e[0]] = { range: [(d0 + sm.low) / n, (d0 + sm.high) / n], order_not_kept: orderNotKept(pmf, d0) };
+              });
+            }
+            block.pairs.push({ a: a, b: b, n: n, difference: d0 / n, exchange: exch });
+          });
+        });
+        res.by_threshold[String(t)] = block;
+      });
+      return res;
+    }
+
+    return { query: query, estimate: estimate, estimatePredicted: estimatePredicted, crossing: crossing,
+             changeProbability: changeProbability, exchange: exchange, classIndex: classIndex };
+  }
+
+  var api = { make: make };
+  if (typeof module !== "undefined" && module.exports) { module.exports = api; } else { root.refqCore = api; }
+}(this));
+
+</script>
+<script>
+var REFQ_DATA = {"tables":{"antibody":{"kind":"class_transition","grades":[0.23,0.49,0.8],"classes":["incorrect","acceptable","medium","high"],"rows":{"incorrect":{"n":283,"n_complexes":18,"to":{"incorrect":{"fraction":0.4664,"ci":[0.2368,0.6394]},"acceptable":{"fraction":0.1767,"ci":[0.0937,0.347]},"medium":{"fraction":0.2933,"ci":[0.1883,0.3975]},"high":{"fraction":0.0636,"ci":[0.0299,0.1111]}}},"acceptable":{"n":1554,"n_complexes":63,"to":{"incorrect":{"fraction":0.0322,"ci":[0.0168,0.0516]},"acceptable":{"fraction":0.3514,"ci":[0.2829,0.4091]},"medium":{"fraction":0.4421,"ci":[0.3691,0.5202]},"high":{"fraction":0.1744,"ci":[0.1363,0.2168]}}},"medium":{"n":14094,"n_complexes":267,"to":{"incorrect":{"fraction":0.0059,"ci":[0.002,0.0112]},"acceptable":{"fraction":0.0487,"ci":[0.0309,0.0705]},"medium":{"fraction":0.5757,"ci":[0.531,0.6118]},"high":{"fraction":0.3697,"ci":[0.3293,0.4152]}}},"high":{"n":43793,"n_complexes":474,"to":{"incorrect":{"fraction":0.0004,"ci":[0.0001,0.0008]},"acceptable":{"fraction":0.0062,"ci":[0.0035,0.0096]},"medium":{"fraction":0.119,"ci":[0.0944,0.1471]},"high":{"fraction":0.8744,"ci":[0.8449,0.8997]}}}},"source":{"interfaces":"antibody-antigen interfaces","dockq":"DockQ v2.1.3, no_align","n_triples":29862,"structures_deposited_through":"2026-08-09"}},"general":{"kind":"class_transition","grades":[0.23,0.49,0.8],"classes":["incorrect","acceptable","medium","high"],"rows":{"incorrect":{"n":1278,"n_complexes":50,"to":{"incorrect":{"fraction":0.5023,"ci":[0.4756,0.5356]},"acceptable":{"fraction":0.0524,"ci":[0.0171,0.1022]},"medium":{"fraction":0.1166,"ci":[0.0439,0.2007]},"high":{"fraction":0.3286,"ci":[0.2321,0.4128]}}},"acceptable":{"n":1850,"n_complexes":55,"to":{"incorrect":{"fraction":0.0362,"ci":[0.0118,0.0755]},"acceptable":{"fraction":0.5373,"ci":[0.434,0.6174]},"medium":{"fraction":0.2119,"ci":[0.1356,0.2905]},"high":{"fraction":0.2146,"ci":[0.1386,0.3093]}}},"medium":{"n":7204,"n_complexes":205,"to":{"incorrect":{"fraction":0.0207,"ci":[0.0065,0.0415]},"acceptable":{"fraction":0.0544,"ci":[0.0277,0.0879]},"medium":{"fraction":0.5702,"ci":[0.5186,0.6162]},"high":{"fraction":0.3547,"ci":[0.3082,0.4032]}}},"high":{"n":57126,"n_complexes":899,"to":{"incorrect":{"fraction":0.0074,"ci":[0.0034,0.0123]},"acceptable":{"fraction":0.0069,"ci":[0.0035,0.0116]},"medium":{"fraction":0.0447,"ci":[0.0343,0.0563]},"high":{"fraction":0.941,"ci":[0.9272,0.9535]}}}},"source":{"interfaces":"protein-protein interfaces that contain no antibody","dockq":"DockQ v2.1.3, no_align","n_triples":33729,"structures_deposited_through":"2026-09-23"}}},"models":{"antibody":{"kind":"per_case","alpha":0.05,"q":5.950709686018819,"grades":[0.23,0.49,0.8],"interval":{"coef":[2.4565901087037783,-3.7193508864216778,0.5210351179447409,-0.19876434216956224,0.17585566494670363,-0.0075783276755991835,-0.23169867054907883,2.5586265870196776,-0.05086723577412022,0.017068432286221902],"intercept":-3.858035820857208},"flip":{"0.23":{"coef":[-7.603199378617414,-1.6875942425904542,-0.16306424454864527,0.060797473642125316,-0.015783808798529503,0.26882136140015533],"intercept":0.7658758627617502,"isotonic":{"x":[1.547955971331835e-05,0.002479400618967965,0.0024810005135033767,0.006631459227070856,0.006673209199224167,0.022424656584668575,0.0226191265258386,0.04722920045509983,0.047578035611675826,0.1467593574578692,0.1635293018089497,0.18824895304179048,0.21628466147565978,0.3048096124039034],"y":[0.0,0.0,0.005859375,0.005859375,0.01910828025477707,0.01910828025477707,0.029850746268656716,0.029850746268656716,0.06521739130434782,0.06521739130434782,0.5714285714285714,0.5714285714285714,1.0,1.0]}},"0.49":{"coef":[-6.312996484054207,-4.014057315453052,0.11951303061289734,0.575616828910004,-1.8281370147593439,0.40749705754302684],"intercept":1.8454595622125474,"isotonic":{"x":[0.001841094674587403,0.0024193936673775553,0.002420326407003434,0.0030096835526307875,0.0030161533970695653,0.010639213231682144,0.010645853067306565,0.015946525655359728,0.01614579988511673,0.01726963564024194,0.017277553747582514,0.05406193534844312,0.05447603537354389,0.1360422994006065,0.1375140752285767,0.2396902778035178,0.24933753259079905,0.2597314096553706,0.26499856045565806,0.8051099800525098,0.8764785203518052,0.8791451907619224,0.8794050860760855,0.8839151906777529],"y":[0.0,0.0,0.002173913043478261,0.002173913043478261,0.0063882063882063885,0.0063882063882063885,0.009828009828009828,0.009828009828009828,0.014925373134328358,0.014925373134328358,0.020506634499396863,0.020506634499396863,0.04296875,0.04296875,0.15625,0.15625,0.17857142857142858,0.17857142857142858,0.48087431693989086,0.48087431693989086,0.8,0.8,0.8461538461538461,0.8461538461538461]}},"0.8":{"coef":[-6.254779560015243,-9.35624742477195,0.10171237194186691,1.96229166663638,0.9869191678776164,2.1069525062548484],"intercept":2.0355441981713733,"isotonic":{"x":[0.027351126604538596,0.02855043997860878,0.029123953079777564,0.05477861421058841,0.054780907336600744,0.059830549552713864,0.059951207261535445,0.1341771067165527,0.13418965058847812,0.15892717038522752,0.15893270898953563,0.18105679666438013,0.18126779998853584,0.1975782465584083,0.19765957734581954,0.33737122139558307,0.33752121618653935,0.3655132002853179,0.3655951709469597,0.37274875012201275,0.37279112075017384,0.376110575120275,0.3761852853536313,0.3812099322916377,0.38127471545383074,0.92857452800726],"y":[0.0,0.0,0.0213903743315508,0.0213903743315508,0.0392156862745098,0.0392156862745098,0.11741682974559683,0.11741682974559683,0.17753623188405798,0.17753623188405798,0.17777777777777778,0.17777777777777778,0.20863309352517986,0.20863309352517986,0.2545638945233267,0.2545638945233267,0.26384364820846906,0.26384364820846906,0.29508196721311475,0.29508196721311475,0.3902439024390244,0.3902439024390244,0.40350877192982454,0.40350877192982454,0.45701357466063347,0.45701357466063347]}}},"rfree":true,"source":{"interfaces":"antibody-antigen interfaces","dockq":"DockQ v2.1.3, no_align","n_triples_fitted":23459,"n_complexes_fitted":392,"n_triples_test":6400,"n_complexes_test":131,"coverage_test":0.96,"median_width_test":0.3399,"structures_deposited_through":"2026-08-09"}},"general":{"kind":"per_case","alpha":0.05,"q":7.526659760028104,"grades":[0.23,0.49,0.8],"interval":{"coef":[1.1935029855238628,-2.3733812243665002,-27.865124256181737,13.279223702499298,1.436486340314544,-0.2724366656192778,-1.011573454030394,-2.617338137376543e-22,0.0,0.43862173487304756],"intercept":-5.908077423749752},"flip":{"0.23":{"coef":[-5.246691837543949,1.2314970566214516,0.20854798288845797,1.2840374152492033,-0.3365052478249817,0.0],"intercept":-1.8716830750110531,"isotonic":{"x":[0.0023948657497323794,0.0025209464737666375,0.0025217822358711466,0.002860113556839745,0.002860680140187787,0.0029293320314596133,0.002929525952855614,0.014156807217115383,0.014159266446329243,0.018706828104246308,0.018776333088234336,0.05989842361627738,0.06004886362110559,0.14078115570778074,0.14166846947170014,0.15034198645791377,0.1515538195039704,0.23411612126719614,0.23456545528151812,0.23757420112969901,0.3124474839755959,0.3230339412914476,0.5478182312846895,0.5490313657835446,0.5600322347613532],"y":[0.0,0.0,0.0017667844522968198,0.0017667844522968198,0.0027548209366391185,0.0027548209366391185,0.0030303030303030303,0.0030303030303030303,0.028795811518324606,0.028795811518324606,0.029177718832891247,0.029177718832891247,0.05305039787798409,0.05305039787798409,0.17647058823529413,0.17647058823529413,0.2028985507246377,0.2028985507246377,0.25,0.3333333333333333,0.3333333333333333,0.46987951807228917,0.46987951807228917,0.5714285714285714,0.5714285714285714]}},"0.49":{"coef":[-3.9808401536293188,-2.5573415822118837,0.3762220514996335,0.470011069241433,-0.02922539252716029,0.0],"intercept":-0.2681211812026578,"isotonic":{"x":[0.005846237358588481,0.006411386707638382,0.006424590445561714,0.007958314921220544,0.007959420802090141,0.008271412645305003,0.008272012950483994,0.013632763207715252,0.013641311044510626,0.014455401327642442,0.014475423604566592,0.020571996983330208,0.020706599898681725,0.022429445611635897,0.022452489151137813,0.03722471640148414,0.03732092673959022,0.040286217682294526,0.04028735670797759,0.05079837497594268,0.050933537548860645,0.09318196097426962,0.09342550624221511,0.11066221224839745,0.11125295225301719,0.15384080400408362,0.15476289856671346,0.18912055033700295,0.18968634920712873,0.3322229457410534,0.33227508258588734,0.33449953780590025,0.3346453204432707,0.36194871868267503,0.3621179401176535,0.48449065345539877,0.4893200787351351,0.5393002845939363,0.5405502795272403,0.5511861704769919],"y":[0.0,0.0,0.0019065776930409914,0.0019065776930409914,0.002702702702702703,0.002702702702702703,0.0035110118097669966,0.0035110118097669966,0.0036231884057971015,0.0036231884057971015,0.003787878787878788,0.003787878787878788,0.011299435028248588,0.011299435028248588,0.02890932982917214,0.02890932982917214,0.03896103896103896,0.03896103896103896,0.04424778761061947,0.04424778761061947,0.050156739811912224,0.050156739811912224,0.07865168539325842,0.07865168539325842,0.08,0.08,0.09090909090909091,0.09090909090909091,0.28019323671497587,0.28019323671497587,0.2857142857142857,0.2857142857142857,0.3119266055045872,0.3119266055045872,0.32599118942731276,0.32599118942731276,0.44,0.44,0.5,0.5]}},"0.8":{"coef":[-5.206319843127042,-5.541647245707778,0.8494646332088843,0.1576781575565734,0.3720271875518294,0.0],"intercept":0.8243854532072028,"isotonic":{"x":[0.011571624558348254,0.014354348693755736,0.01442107424417401,0.02043077372456042,0.020438054145863895,0.024319530275000303,0.02432685161026896,0.026130946113514644,0.026182190178032725,0.028787067921123396,0.028803742183192142,0.04397695195672921,0.04397727297405787,0.054624839332111805,0.05465202290402592,0.07086945848777743,0.07089048440812543,0.07229299450433381,0.07230831856240098,0.08035151582761543,0.08052845433657939,0.08664152876871316,0.08670784399317172,0.10560751933500413,0.1056932590823425,0.13604660761898363,0.1364583001369179,0.1370528644613942,0.13707099430547745,0.1380606219541097,0.13928924991359665,0.14294546187612947,0.14309036025244093,0.1605297538644316,0.16053084858300964,0.17495099095579833,0.1757054354949358,0.358465131095573,0.35850662156817736,0.3725317446119074,0.3737672799999594,0.38153472356139106,0.38192414468939717,0.40863931630868944,0.4092228904594848,0.41056260259119637,0.41066363755277263,0.4720092736722454],"y":[0.0,0.0,0.004316546762589928,0.004316546762589928,0.005141388174807198,0.005141388174807198,0.009174311926605505,0.009174311926605505,0.01834862385321101,0.01834862385321101,0.02112676056338028,0.02112676056338028,0.02386117136659436,0.02386117136659436,0.041251778093883355,0.041251778093883355,0.053763440860215055,0.053763440860215055,0.05947955390334572,0.05947955390334572,0.0945945945945946,0.0945945945945946,0.09814323607427056,0.09814323607427056,0.1688888888888889,0.1688888888888889,0.21428571428571427,0.21428571428571427,0.23809523809523808,0.23809523809523808,0.25,0.25,0.25396825396825395,0.25396825396825395,0.25510204081632654,0.25510204081632654,0.283059328091494,0.283059328091494,0.2857142857142857,0.2857142857142857,0.30303030303030304,0.30303030303030304,0.40540540540540543,0.40540540540540543,0.5,0.5,0.5526315789473685,0.5526315789473685]}}},"rfree":false,"source":{"interfaces":"protein-protein interfaces that contain no antibody","dockq":"DockQ v2.1.3, no_align","n_triples_fitted":25224,"n_complexes_fitted":700,"n_triples_test":8505,"n_complexes_test":234,"coverage_test":0.9412,"median_width_test":0.2319,"structures_deposited_through":"2026-09-23"}}},"predicted":{"kind":"predicted","alpha":0.05,"grades":[0.23,0.49,0.8],"cut":0.23,"rfree":true,"half_width":{"incorrect":0.007879999999999998,"success":0.0999500000000001},"validation":{"procedure":"constants calibrated on 75% of the antibodies (the fit and calibration portions of the split) and tested on the other 25%","fixed_split":{"seed":20261115,"antibodies":{"calibration":80,"test":27},"cases_calibration":{"success":2180,"incorrect":7775},"test_top_ranked":{"success":{"n":368,"antibodies":13,"coverage":0.9565},"incorrect":{"n":928,"antibodies":25,"coverage":0.9795}},"test_all_samples":{"success":{"n":1311,"antibodies":16,"coverage":0.9649},"incorrect":{"n":5169,"antibodies":26,"coverage":0.9818}},"by_class_top_ranked":{"acceptable":{"n":12},"medium":{"n":113,"antibodies":11,"coverage":0.9469},"high":{"n":243,"antibodies":7,"coverage":0.9588}},"negative_control_other_unit":0.413},"divisions":{"success":{"coverage":{"median":0.9612,"min":0.9091,"max":0.9963,"n":20},"half_width":{"median":0.0994,"min":0.0932,"max":0.1067,"n":20}},"incorrect":{"coverage":{"median":0.942,"min":0.8702,"max":0.9959,"n":20},"half_width":{"median":0.0061,"min":0.0044,"max":0.0087,"n":20}}},"analysis_calibrated_on_25_percent":{"success":{"coverage":{"median":0.947,"min":0.7657,"max":1.0,"n":20},"half_width":{"median":0.0965,"min":0.0631,"max":0.1743,"n":20}},"incorrect":{"coverage":{"median":0.9467,"min":0.7891,"max":0.9959,"n":20},"half_width":{"median":0.0059,"min":0.002,"max":0.0105,"n":20}},"by_class":{"acceptable":{"median":0.8063,"min":0.8,"max":0.8125,"n":2},"medium":{"median":0.9416,"min":0.625,"max":1.0,"n":18},"high":{"median":0.9843,"min":0.8221,"max":1.0,"n":19}}},"model_left_out":{"constant_interval":{"Chai-1":{"median":0.994,"min":0.9612,"max":1.0,"n":19},"Protenix v0.5.0":{"median":0.9351,"min":0.8571,"max":1.0,"n":6},"Boltz-1":{"median":0.9727,"min":0.8913,"max":1.0,"n":4},"Boltz-2":{"median":0.9692,"min":0.9123,"max":0.9818,"n":7}},"analysis_feature_interval":{"Chai-1":{"median":1.0,"min":0.7817,"max":1.0,"n":18},"Protenix v0.5.0":{"median":0.8905,"min":0.7805,"max":0.9474,"n":6},"Boltz-1":{"median":0.9674,"min":0.8545,"max":1.0,"n":4},"Boltz-2":{"median":0.9692,"min":0.7368,"max":0.9811,"n":7}}}},"limits":["Few antibodies have predictions that score 0.23 or above, so the coverage on antibodies held out from calibration varied between divisions of the data (90.9 to 99.6% over 20 divisions).","The width differs between prediction models. Calibrated on all but one of the models and applied to the remaining one, the median coverage was 99.4% for Chai-1, 93.5% for Protenix v0.5.0, 97.3% for Boltz-1, 96.9% for Boltz-2. The interval is not established for a model that was not used for calibration.","For predictions in the acceptable class (0.23 to 0.49) the constant interval is narrow: its coverage was 80.6% in the analysis, where the calibration used 25% of the antibodies.","The calibration used antibody-antigen complexes only."],"source":{"interfaces":"antibody-antigen interfaces","dockq":"DockQ v2.1.3, no_align","models":["Chai-1","Protenix v0.5.0","Boltz-1","Boltz-2"],"n_cases":16435,"n_predictions_top_ranked":3287,"n_antibodies":107,"cases":"a predicted structure scored against the experimental structure of its target and against a second experimental structure of the same complex from another publication"}},"threshold":{"kind":"threshold_crossing","thresholds":[0.05,0.06,0.07,0.08,0.09,0.1,0.11,0.12,0.13,0.14,0.15,0.16,0.17,0.18,0.19,0.2,0.21,0.22,0.23,0.24,0.25,0.26,0.27,0.28,0.29,0.3,0.31,0.32,0.33,0.34,0.35,0.36,0.37,0.38,0.39,0.4,0.41,0.42,0.43,0.44,0.45,0.46,0.47,0.48,0.49,0.5,0.51,0.52,0.53,0.54,0.55,0.56,0.57,0.58,0.59,0.6,0.61,0.62,0.63,0.64,0.65,0.66,0.67,0.68,0.69,0.7,0.71,0.72,0.73,0.74,0.75,0.76,0.77,0.78,0.79,0.8,0.81,0.82,0.83,0.84,0.85,0.86,0.87,0.88,0.89,0.9,0.91,0.92,0.93,0.94,0.95],"experimental":{"n":29862,"n_complexes":523,"cases":"triples of independent experimental structures of the same complex; one structure is scored against each of the other two","rate":[0.0028,0.0029,0.0029,0.0031,0.0031,0.003,0.003,0.003,0.003,0.003,0.003,0.0031,0.0031,0.0033,0.0039,0.0042,0.0043,0.0045,0.0051,0.0075,0.0079,0.0079,0.0084,0.0092,0.0104,0.0117,0.0124,0.0135,0.015,0.0164,0.0168,0.0178,0.0183,0.0194,0.0199,0.0208,0.021,0.0216,0.0224,0.0229,0.025,0.0255,0.0278,0.0317,0.0355,0.0395,0.0423,0.0461,0.0506,0.0525,0.0542,0.0556,0.0594,0.0631,0.0661,0.0692,0.0724,0.0744,0.0764,0.0796,0.0826,0.0872,0.0915,0.0977,0.105,0.109,0.1139,0.1183,0.1279,0.1336,0.1411,0.1468,0.1543,0.162,0.1732,0.1841,0.1904,0.1973,0.2045,0.2123,0.2207,0.2235,0.2213,0.2169,0.2192,0.2181,0.2157,0.2142,0.2113,0.1897,0.1554],"ci_low":[0.0003,0.0004,0.0004,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0006,0.0007,0.0007,0.0008,0.0012,0.0015,0.0015,0.0016,0.002,0.003,0.0033,0.0033,0.0034,0.0041,0.0046,0.0052,0.0054,0.0063,0.0071,0.0079,0.0083,0.0088,0.009,0.0098,0.01,0.0108,0.0108,0.0113,0.0119,0.0124,0.0141,0.0147,0.0164,0.0196,0.0218,0.024,0.0258,0.0288,0.0314,0.0332,0.0349,0.0359,0.0392,0.0421,0.0443,0.0468,0.0495,0.0511,0.0529,0.0552,0.0579,0.0626,0.0667,0.0723,0.0785,0.0824,0.0873,0.0912,0.1003,0.1066,0.1141,0.1199,0.1274,0.1345,0.1449,0.1546,0.1604,0.167,0.173,0.1809,0.1898,0.1933,0.1913,0.187,0.19,0.1896,0.1877,0.1866,0.1817,0.1607,0.129],"ci_high":[0.006,0.0061,0.0061,0.0064,0.0064,0.0063,0.0063,0.0063,0.0063,0.0063,0.0062,0.0064,0.0064,0.0067,0.0072,0.0076,0.0077,0.0078,0.0087,0.0142,0.0146,0.0146,0.0155,0.0164,0.0182,0.0201,0.0214,0.023,0.0258,0.0277,0.0283,0.0298,0.0306,0.032,0.0328,0.034,0.0344,0.0349,0.0357,0.0363,0.0393,0.04,0.0431,0.0474,0.0529,0.0586,0.0626,0.0674,0.0732,0.0755,0.0774,0.0792,0.0833,0.0874,0.0903,0.0934,0.0972,0.0994,0.1015,0.1051,0.1084,0.1133,0.1183,0.1254,0.1342,0.139,0.1443,0.1485,0.1587,0.1633,0.171,0.1769,0.1846,0.1927,0.2034,0.2147,0.2217,0.2281,0.2352,0.2431,0.2505,0.2533,0.2496,0.2452,0.2466,0.245,0.2423,0.2413,0.2395,0.2175,0.1815]},"predicted":{"n":998,"n_complexes":55,"cases":"top-ranked predictions of the targets on which at least one sample of the model scored 0.23 or above against either reference; each is scored against two experimental structures","rate":[0.007,0.001,0.0,0.0,0.001,0.001,0.0,0.001,0.001,0.0,0.002,0.0,0.0,0.0,0.0,0.0,0.001,0.002,0.005,0.005,0.003,0.001,0.005,0.007,0.008,0.007,0.009,0.011,0.013,0.011,0.01,0.011,0.009,0.008,0.008,0.01,0.011,0.009,0.012,0.008,0.01,0.012,0.011,0.013,0.012,0.01,0.01,0.013,0.017,0.015,0.015,0.016,0.019,0.022,0.022,0.021,0.023,0.0251,0.02,0.018,0.02,0.016,0.014,0.011,0.014,0.016,0.019,0.018,0.02,0.0411,0.0571,0.0631,0.0992,0.1423,0.1874,0.2305,0.2705,0.2826,0.2776,0.2415,0.2004,0.1603,0.1313,0.1242,0.0962,0.0391,0.015,0.002,0.001,0.0,0.0],"ci_low":[0.0009,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0012,0.0,0.0,0.0,0.0008,0.0019,0.0008,0.0007,0.0009,0.001,0.0024,0.001,0.0,0.0012,0.0008,0.0,0.0,0.0008,0.0014,0.0012,0.0016,0.0008,0.0015,0.002,0.002,0.0029,0.0019,0.0019,0.002,0.0032,0.0034,0.002,0.0014,0.0016,0.0029,0.0032,0.0034,0.0048,0.0063,0.007,0.0021,0.0031,0.0063,0.005,0.0035,0.0023,0.0026,0.0057,0.0072,0.0062,0.0048,0.0102,0.0214,0.024,0.0491,0.0735,0.1062,0.1524,0.1866,0.2035,0.1887,0.1599,0.1243,0.0856,0.0683,0.0619,0.0444,0.0137,0.0039,0.0,0.0,0.0,0.0],"ci_high":[0.0207,0.0041,0.0,0.0,0.0039,0.0039,0.0,0.004,0.0039,0.0,0.0078,0.0,0.0,0.0,0.0,0.0,0.0039,0.0063,0.0124,0.0135,0.0092,0.0039,0.0132,0.0169,0.0214,0.02,0.0242,0.031,0.0334,0.0314,0.0316,0.031,0.0272,0.026,0.026,0.0289,0.0305,0.0252,0.0313,0.0243,0.0276,0.0314,0.0284,0.0331,0.03,0.0241,0.0262,0.0331,0.0451,0.0418,0.0437,0.0449,0.0496,0.0552,0.0549,0.0501,0.0529,0.0574,0.0498,0.0438,0.0467,0.0374,0.0328,0.0269,0.0321,0.0294,0.0342,0.0329,0.0374,0.075,0.1008,0.1036,0.1445,0.1948,0.246,0.2801,0.3162,0.332,0.3417,0.2958,0.2557,0.2371,0.1921,0.1842,0.153,0.0779,0.0317,0.0063,0.004,0.0,0.0]},"predicted_all":{"n":3287,"n_complexes":107,"cases":"all top-ranked predictions; each is scored against two experimental structures","rate":[0.0064,0.0064,0.004,0.0021,0.0027,0.003,0.0033,0.0076,0.004,0.004,0.0055,0.0043,0.0027,0.0021,0.0012,0.0003,0.0006,0.0006,0.0015,0.0015,0.0009,0.0003,0.0015,0.0021,0.0024,0.0021,0.0027,0.0033,0.004,0.0033,0.003,0.0033,0.0027,0.0024,0.0024,0.003,0.0033,0.0027,0.0037,0.0024,0.003,0.0037,0.0033,0.004,0.0037,0.003,0.003,0.004,0.0052,0.0046,0.0046,0.0049,0.0058,0.0067,0.0067,0.0064,0.007,0.0076,0.0061,0.0055,0.0061,0.0049,0.0043,0.0033,0.0043,0.0049,0.0058,0.0055,0.0061,0.0125,0.0173,0.0192,0.0301,0.0432,0.0569,0.07,0.0821,0.0858,0.0843,0.0733,0.0608,0.0487,0.0399,0.0377,0.0292,0.0119,0.0046,0.0006,0.0003,0.0,0.0],"ci_low":[0.0017,0.0027,0.0008,0.0,0.0003,0.0003,0.0011,0.0023,0.0009,0.0012,0.0018,0.0011,0.0005,0.0003,0.0,0.0,0.0,0.0,0.0003,0.0,0.0,0.0,0.0003,0.0005,0.0003,0.0002,0.0003,0.0003,0.0008,0.0003,0.0,0.0004,0.0003,0.0,0.0,0.0003,0.0005,0.0003,0.0004,0.0002,0.0005,0.0006,0.0006,0.0008,0.0006,0.0007,0.0006,0.001,0.0011,0.0006,0.0004,0.0005,0.0009,0.001,0.0011,0.0013,0.0016,0.0017,0.0006,0.0009,0.0018,0.0015,0.0011,0.0006,0.0008,0.0016,0.0019,0.0017,0.0012,0.0025,0.0053,0.0056,0.0109,0.016,0.0233,0.0321,0.0403,0.0445,0.0428,0.036,0.0267,0.0198,0.0165,0.0154,0.0122,0.0036,0.001,0.0,0.0,0.0,0.0],"ci_high":[0.0141,0.0109,0.0095,0.0058,0.0073,0.0076,0.0069,0.0144,0.0084,0.0079,0.0106,0.0087,0.0057,0.0056,0.0033,0.0011,0.0018,0.0017,0.0033,0.0038,0.0026,0.0011,0.0037,0.0048,0.0061,0.0058,0.0069,0.009,0.0097,0.009,0.0092,0.0088,0.0079,0.0075,0.0075,0.0084,0.0088,0.0072,0.0092,0.0068,0.0078,0.0089,0.0079,0.0089,0.0087,0.0071,0.0076,0.0093,0.0128,0.0119,0.0126,0.0129,0.0141,0.0163,0.016,0.0147,0.0153,0.017,0.0145,0.0125,0.0132,0.0103,0.0095,0.0077,0.0096,0.0092,0.0107,0.0102,0.0129,0.025,0.0324,0.0348,0.0504,0.0713,0.091,0.1055,0.1202,0.1214,0.1226,0.1077,0.0949,0.0833,0.0668,0.0633,0.0474,0.0248,0.0098,0.0017,0.0012,0.0,0.0]},"source":{"interfaces":"antibody-antigen interfaces","dockq":"DockQ v2.1.3, no_align","models":["Chai-1","Protenix v0.5.0","Boltz-1","Boltz-2"]}},"shifts":{"antibody":{"kind":"shifts","grades":[0.23,0.49,0.8],"classes":["incorrect","acceptable","medium","high"],"min_n":30,"pools":{"incorrect":{"values":[-0.0686,-0.0608,-0.0606,-0.0584,-0.0553,-0.0518,-0.0486,-0.0464,-0.043,-0.038,-0.0357,-0.0353,-0.0341,-0.0336,-0.0335,-0.033,-0.0315,-0.0287,-0.0245,-0.0233,-0.0224,-0.0215,-0.0214,-0.0213,-0.0209,-0.0206,-0.02,-0.0194,-0.0189,-0.0178,-0.0177,-0.0176,-0.0175,-0.0173,-0.017,-0.0169,-0.0167,-0.0166,-0.0164,-0.0162,-0.0161,-0.016,-0.0159,-0.0156,-0.0155,-0.0153,-0.015,-0.0146,-0.0145,-0.0143,-0.014,-0.0139,-0.0138,-0.0137,-0.0136,-0.0134,-0.0133,-0.0132,-0.0131,-0.013,-0.0129,-0.0127,-0.0126,-0.0125,-0.0122,-0.012,-0.0116,-0.0114,-0.0113,-0.0112,-0.0111,-0.011,-0.0109,-0.0107,-0.0106,-0.0105,-0.0104,-0.0103,-0.0102,-0.01,-0.0099,-0.0098,-0.0097,-0.0095,-0.0093,-0.0092,-0.0091,-0.009,-0.0089,-0.0088,-0.0087,-0.0086,-0.0085,-0.0084,-0.0083,-0.0082,-0.0081,-0.008,-0.0079,-0.0078,-0.0077,-0.0076,-0.0074,-0.0073,-0.0072,-0.0071,-0.007,-0.0069,-0.0068,-0.0067,-0.0066,-0.0065,-0.0064,-0.0063,-0.0062,-0.0061,-0.006,-0.0059,-0.0058,-0.0056,-0.0055,-0.0054,-0.0053,-0.0052,-0.0051,-0.005,-0.0049,-0.0048,-0.0047,-0.0046,-0.0045,-0.0044,-0.0043,-0.0042,-0.0041,-0.004,-0.0039,-0.0038,-0.0037,-0.0036,-0.0035,-0.0034,-0.0033,-0.0032,-0.0031,-0.003,-0.0029,-0.0028,-0.0027,-0.0026,-0.0025,-0.0024,-0.0023,-0.0022,-0.0021,-0.002,-0.0019,-0.0018,-0.0017,-0.0016,-0.0015,-0.0014,-0.0013,-0.0012,-0.0011,-0.001,-0.0009,-0.0008,-0.0007,-0.0006,-0.0005,-0.0004,-0.0003,-0.0002,-0.0001,0.0,0.0001,0.0002,0.0003,0.0004,0.0005,0.0006,0.0007,0.0008,0.0009,0.001,0.0011,0.0012,0.0013,0.0014,0.0015,0.0016,0.0017,0.0018,0.0019,0.002,0.0021,0.0022,0.0023,0.0024,0.0025,0.0026,0.0027,0.0028,0.0029,0.003,0.0031,0.0032,0.0033,0.0034,0.0035,0.0036,0.0037,0.0038,0.0039,0.004,0.0041,0.0042,0.0043,0.0044,0.0045,0.0046,0.0047,0.0048,0.0049,0.005,0.0051,0.0052,0.0053,0.0054,0.0055,0.0056,0.0057,0.0058,0.0059,0.006,0.0061,0.0062,0.0063,0.0064,0.0065,0.0066,0.0067,0.0068,0.0069,0.007,0.0071,0.0072,0.0073,0.0074,0.0075,0.0076,0.0077,0.0078,0.0079,0.008,0.0081,0.0082,0.0083,0.0084,0.0085,0.0086,0.0087,0.0088,0.0089,0.009,0.0092,0.0093,0.0094,0.0095,0.0096,0.0097,0.0098,0.01,0.0101,0.0102,0.0103,0.0104,0.0105,0.0107,0.0108,0.0109,0.0111,0.0112,0.0114,0.0115,0.0116,0.0117,0.0118,0.0121,0.0123,0.0124,0.0126,0.0127,0.0128,0.0129,0.013,0.0131,0.0132,0.0133,0.0134,0.0135,0.0137,0.0138,0.014,0.0141,0.0142,0.0145,0.0147,0.0148,0.0149,0.015,0.0151,0.0154,0.016,0.0161,0.0163,0.0164,0.0165,0.0166,0.0169,0.0173,0.0174,0.0175,0.0176,0.0178,0.0182,0.0184,0.0185,0.0188,0.0191,0.0196,0.0198,0.0199,0.0212,0.0219,0.0225,0.0231,0.0233,0.0236,0.0242,0.0249,0.025,0.0252,0.0257,0.026,0.0288,0.0309,0.0318,0.032,0.0323,0.0324,0.0358,0.0373,0.0381,0.042,0.0422,0.0428,0.0429,0.0441,0.0454,0.046,0.0472,0.0481,0.0482,0.0486,0.0527,0.0549,0.055,0.0553,0.0554,0.0557,0.0561,0.0587,0.0599,0.0695,0.0755,0.0789,0.115,0.1171],"counts":[1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,2,1,1,1,2,2,2,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,3,1,1,1,1,2,3,2,1,2,1,1,3,3,4,1,2,1,1,4,2,1,2,3,7,1,1,2,1,4,5,1,4,3,3,1,2,2,3,2,5,3,1,3,3,2,4,3,6,3,4,2,2,9,4,6,4,5,2,12,6,8,6,10,4,10,6,2,4,3,9,7,7,5,7,3,12,7,4,11,7,8,10,10,12,11,10,16,13,11,10,17,14,8,10,12,14,10,17,12,13,19,16,22,25,16,18,31,34,12,24,23,24,25,50,46,75,76,111,133,217,262,326,780,1800,774,292,297,234,131,102,93,73,68,59,55,30,28,24,42,29,10,16,15,22,22,11,15,14,8,7,6,7,12,9,10,10,10,7,13,7,6,8,7,8,12,14,8,7,4,5,5,11,5,5,4,7,6,7,2,3,9,5,4,12,3,3,5,2,4,5,8,1,2,1,5,2,5,4,1,4,3,3,1,2,4,2,2,4,4,6,7,2,4,2,2,6,3,3,2,4,6,1,3,1,5,2,5,2,1,1,2,3,3,2,2,2,2,1,1,1,3,3,1,1,4,1,2,3,2,1,3,1,1,1,3,1,1,1,1,3,2,1,1,1,1,1,1,2,2,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"n":7775,"n_antibodies":78,"median":0.0,"fraction_negative":0.3821,"fraction_positive":0.3864},"acceptable":{"values":[-0.1632,-0.158,-0.1527,-0.1385,-0.1262,-0.1082,-0.0993,-0.0803,-0.0781,-0.0762,-0.0728,-0.0723,-0.07,-0.0684,-0.0666,-0.0645,-0.063,-0.062,-0.0618,-0.06,-0.058,-0.0547,-0.0504,-0.0497,-0.0412,-0.0405,-0.038,-0.0368,-0.035,-0.0349,-0.034,-0.0332,-0.0311,-0.0308,-0.0294,-0.0293,-0.0288,-0.0285,-0.0284,-0.0282,-0.0277,-0.0272,-0.0271,-0.0259,-0.0254,-0.0233,-0.0229,-0.0221,-0.021,-0.0209,-0.0192,-0.0187,-0.0186,-0.0177,-0.0176,-0.0173,-0.0164,-0.0159,-0.0157,-0.0146,-0.0134,-0.013,-0.0125,-0.0124,-0.0107,-0.0105,-0.0104,-0.0101,-0.0099,-0.0098,-0.009,-0.0087,-0.0084,-0.0082,-0.0081,-0.008,-0.0077,-0.007,-0.0067,-0.006,-0.0059,-0.0057,-0.0054,-0.0049,-0.0044,-0.0039,-0.0031,-0.0022,-0.0019,-0.0017,-0.0016,-0.0001,0.0007,0.001,0.0014,0.0022,0.0028,0.0031,0.0045,0.0049,0.005,0.0061,0.0074,0.0075,0.0082,0.0084,0.0086,0.0096,0.0106,0.0109,0.011,0.0112,0.0119,0.0136,0.0141,0.0142,0.0187,0.0193,0.0203,0.0208,0.0239,0.0245,0.0276,0.0284,0.0296,0.0397,0.047,0.0512,0.0514,0.0562,0.0563,0.0564,0.0604,0.065,0.0654,0.073,0.0744,0.0755,0.0765,0.0794,0.0797,0.0804,0.1095,0.1152,0.1236,0.1298,0.1407,0.1414,0.1547,0.1573,0.1645,0.1661,0.1685,0.1727,0.1758,0.1782,0.1871,0.1902,0.1962,0.198,0.2104,0.255,0.2736,0.2777,0.2877,0.3108,0.3121,0.3257,0.3608,0.3614,0.3734,0.3737,0.4013,0.457],"counts":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"n":180,"n_antibodies":23,"median":-0.0035,"fraction_negative":0.5389,"fraction_positive":0.4611},"medium":{"values":[-0.4656,-0.4642,-0.2993,-0.2415,-0.1901,-0.1876,-0.1709,-0.168,-0.1677,-0.1644,-0.1582,-0.1251,-0.1245,-0.1171,-0.1149,-0.1124,-0.1121,-0.1069,-0.1065,-0.104,-0.0968,-0.0942,-0.0934,-0.0915,-0.0908,-0.0893,-0.0875,-0.0873,-0.0844,-0.0829,-0.0822,-0.0802,-0.0796,-0.0793,-0.0787,-0.0779,-0.0772,-0.0747,-0.0741,-0.073,-0.0723,-0.0684,-0.0659,-0.0656,-0.0646,-0.0616,-0.0613,-0.06,-0.0546,-0.0535,-0.0534,-0.0523,-0.0519,-0.0502,-0.0494,-0.0476,-0.047,-0.0464,-0.0453,-0.0445,-0.0427,-0.0425,-0.0408,-0.0407,-0.0403,-0.0402,-0.039,-0.0376,-0.0371,-0.0362,-0.0359,-0.0348,-0.0343,-0.0339,-0.0336,-0.0333,-0.0318,-0.0315,-0.0314,-0.0306,-0.0298,-0.0296,-0.0294,-0.0287,-0.0284,-0.0278,-0.0275,-0.0274,-0.0272,-0.0271,-0.0269,-0.0267,-0.0255,-0.0254,-0.0253,-0.0251,-0.0249,-0.0248,-0.0243,-0.0242,-0.0237,-0.0234,-0.0232,-0.0231,-0.023,-0.0229,-0.0228,-0.0219,-0.0215,-0.0213,-0.0212,-0.0207,-0.0205,-0.02,-0.0199,-0.0196,-0.0193,-0.019,-0.0189,-0.0188,-0.0185,-0.0184,-0.0177,-0.0176,-0.0175,-0.0174,-0.017,-0.0162,-0.0161,-0.016,-0.0154,-0.0152,-0.0151,-0.0148,-0.0146,-0.0144,-0.0141,-0.014,-0.0134,-0.0133,-0.013,-0.0127,-0.0125,-0.0119,-0.0115,-0.0113,-0.0106,-0.01,-0.0099,-0.0098,-0.0096,-0.0094,-0.0093,-0.0091,-0.0089,-0.0084,-0.0082,-0.0081,-0.0079,-0.0078,-0.0077,-0.0075,-0.0074,-0.0072,-0.007,-0.0065,-0.0059,-0.0054,-0.0053,-0.0044,-0.0043,-0.0042,-0.0041,-0.0039,-0.0038,-0.0037,-0.0029,-0.0027,-0.0025,-0.0023,-0.0019,-0.0017,-0.0015,-0.0014,-0.0013,-0.0009,-0.0006,-0.0005,-0.0002,0.0004,0.0006,0.0007,0.0012,0.0015,0.0018,0.0019,0.002,0.0021,0.0023,0.0026,0.0028,0.003,0.0031,0.0032,0.0033,0.0036,0.0039,0.0042,0.0044,0.0045,0.0046,0.0049,0.005,0.0051,0.0052,0.0055,0.0058,0.006,0.0062,0.0064,0.0065,0.0066,0.0067,0.0068,0.0069,0.0072,0.008,0.0081,0.0087,0.0088,0.009,0.0094,0.0096,0.0099,0.0103,0.0107,0.0108,0.0109,0.0114,0.0115,0.0116,0.0117,0.0119,0.0122,0.0124,0.0126,0.0128,0.0129,0.0132,0.0136,0.0137,0.0138,0.0139,0.014,0.0145,0.0146,0.0149,0.0151,0.0152,0.0156,0.0158,0.016,0.0163,0.0169,0.017,0.0171,0.0172,0.0178,0.018,0.0182,0.0184,0.0186,0.019,0.0192,0.0193,0.0195,0.0199,0.0202,0.0204,0.0208,0.0211,0.0216,0.0218,0.0222,0.0224,0.023,0.0234,0.0236,0.0242,0.0243,0.0244,0.025,0.0255,0.0256,0.0258,0.026,0.0268,0.0269,0.0272,0.0273,0.0274,0.0283,0.0289,0.0291,0.0295,0.0302,0.0311,0.0313,0.0314,0.0324,0.0328,0.0333,0.0335,0.0337,0.0338,0.0339,0.0344,0.0348,0.0349,0.0351,0.0354,0.0355,0.0357,0.0362,0.0363,0.0364,0.0371,0.0373,0.0374,0.0378,0.0381,0.0382,0.0384,0.0385,0.0393,0.0396,0.0399,0.0403,0.0411,0.0418,0.042,0.0421,0.0427,0.0429,0.0433,0.0434,0.0436,0.044,0.0441,0.0442,0.0443,0.0445,0.0448,0.0453,0.0454,0.046,0.0461,0.0465,0.0466,0.0468,0.0469,0.0471,0.0478,0.048,0.0481,0.0482,0.0484,0.0485,0.049,0.0494,0.0498,0.0501,0.0508,0.0513,0.0518,0.052,0.0521,0.0527,0.0528,0.0529,0.053,0.0534,0.0541,0.0543,0.0544,0.0545,0.0548,0.0552,0.0553,0.0555,0.0558,0.056,0.0565,0.0575,0.0576,0.0584,0.0586,0.0588,0.059,0.0597,0.06,0.0609,0.0611,0.0612,0.062,0.0633,0.0645,0.065,0.0654,0.0657,0.0658,0.066,0.0675,0.0689,0.0692,0.0697,0.0698,0.07,0.0703,0.0704,0.0706,0.0708,0.0709,0.071,0.0711,0.0713,0.0714,0.0718,0.0725,0.0727,0.0734,0.0736,0.0738,0.0739,0.0741,0.0745,0.0761,0.0763,0.0768,0.077,0.0771,0.0777,0.0786,0.0787,0.0789,0.079,0.0797,0.0798,0.0801,0.0818,0.0821,0.0828,0.0835,0.0842,0.0847,0.085,0.0853,0.0862,0.0868,0.0877,0.0896,0.0943,0.0954,0.0957,0.0963,0.0977,0.0989,0.0992,0.1054,0.1106,0.1129,0.1258,0.1375,0.1417,0.1495,0.1653,0.169,0.1743,0.1753,0.1908,0.1942,0.2384,0.2412,0.2444,0.2592,0.2899,0.2929],"counts":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,2,1,1,2,1,1,1,1,1,1,3,1,1,1,1,1,1,2,1,1,1,2,2,1,2,2,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,2,2,3,1,1,1,2,3,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,2,1,1,1,2,2,1,1,1,1,1,1,1,3,1,1,1,2,2,1,1,1,1,1,1,1,1,1,1,2,1,2,1,1,1,2,1,1,1,2,1,1,1,1,1,3,1,1,1,1,1,1,1,1,2,1,1,1,2,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,3,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,2,1,1,2,1,1,2,1,2,2,1,1,1,1,1,1,2,1,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,3,1,1,1,4,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,2,2,1,1,1,1,1,1,1,2,1,1,1,1,1,2,1,1,1,2,1,2,1,1,1,2,2,1,1,1,1,1,1,2,1,1,1,2,1,1,1,1,1,2,1,2,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"n":570,"n_antibodies":23,"median":0.0119,"fraction_negative":0.3877,"fraction_positive":0.6123},"high":{"values":[-0.124,-0.123,-0.1222,-0.1174,-0.1171,-0.1157,-0.1154,-0.1126,-0.1107,-0.1102,-0.1096,-0.1094,-0.1077,-0.1072,-0.1066,-0.1062,-0.1051,-0.1049,-0.104,-0.1025,-0.1022,-0.1018,-0.1012,-0.1005,-0.1004,-0.0999,-0.0994,-0.0993,-0.0992,-0.0991,-0.099,-0.0984,-0.098,-0.0976,-0.0973,-0.0963,-0.0962,-0.096,-0.0953,-0.0952,-0.0946,-0.0945,-0.0944,-0.0943,-0.0942,-0.0933,-0.0932,-0.0931,-0.0928,-0.0922,-0.092,-0.0918,-0.0911,-0.0909,-0.0906,-0.0905,-0.09,-0.0899,-0.0897,-0.0896,-0.0895,-0.0894,-0.0893,-0.0892,-0.089,-0.0889,-0.0888,-0.0886,-0.0884,-0.0874,-0.0872,-0.0871,-0.0868,-0.0866,-0.0863,-0.0861,-0.0859,-0.0858,-0.0856,-0.0853,-0.0852,-0.0851,-0.085,-0.0849,-0.0848,-0.0847,-0.0846,-0.084,-0.0839,-0.0838,-0.0836,-0.0834,-0.0832,-0.0831,-0.083,-0.0828,-0.0826,-0.0821,-0.0819,-0.0812,-0.081,-0.0807,-0.0806,-0.0804,-0.0799,-0.0797,-0.0793,-0.0792,-0.0791,-0.0788,-0.0784,-0.0779,-0.0777,-0.0775,-0.0768,-0.0766,-0.0765,-0.0763,-0.076,-0.0759,-0.0757,-0.0756,-0.0754,-0.0753,-0.0748,-0.0744,-0.0742,-0.074,-0.0739,-0.0735,-0.0734,-0.0732,-0.073,-0.0729,-0.0727,-0.0726,-0.0724,-0.0717,-0.0715,-0.0714,-0.0712,-0.0709,-0.0705,-0.0704,-0.0702,-0.0698,-0.0696,-0.0693,-0.0692,-0.0688,-0.0687,-0.0685,-0.0684,-0.0681,-0.0677,-0.0676,-0.0673,-0.067,-0.0669,-0.0668,-0.0666,-0.0663,-0.0662,-0.0661,-0.0659,-0.0658,-0.0656,-0.0655,-0.0654,-0.0653,-0.0652,-0.065,-0.0647,-0.0646,-0.0645,-0.0642,-0.0641,-0.064,-0.0639,-0.0638,-0.0637,-0.0636,-0.0635,-0.0632,-0.063,-0.0627,-0.0625,-0.0624,-0.0623,-0.0619,-0.0616,-0.0615,-0.0613,-0.0611,-0.0608,-0.0606,-0.0604,-0.0602,-0.06,-0.0597,-0.0594,-0.0592,-0.0589,-0.0588,-0.0583,-0.0576,-0.0572,-0.0571,-0.057,-0.0568,-0.0567,-0.0566,-0.0564,-0.0561,-0.0558,-0.0557,-0.0555,-0.0554,-0.0552,-0.055,-0.0546,-0.0544,-0.0543,-0.0542,-0.0541,-0.0537,-0.0535,-0.0532,-0.053,-0.0528,-0.0525,-0.0524,-0.0522,-0.0521,-0.0518,-0.0514,-0.0511,-0.0507,-0.05,-0.0499,-0.0494,-0.0493,-0.0492,-0.0491,-0.049,-0.0489,-0.0488,-0.0486,-0.0485,-0.0484,-0.0481,-0.048,-0.0479,-0.0478,-0.0477,-0.0476,-0.0473,-0.0472,-0.0471,-0.0469,-0.0467,-0.0466,-0.0465,-0.0463,-0.046,-0.0459,-0.0458,-0.0453,-0.0452,-0.045,-0.0449,-0.0446,-0.0445,-0.0443,-0.0442,-0.0441,-0.044,-0.0438,-0.0437,-0.0436,-0.0435,-0.0434,-0.0432,-0.0431,-0.0429,-0.0428,-0.0427,-0.0425,-0.0419,-0.0416,-0.0415,-0.0413,-0.0411,-0.041,-0.0409,-0.0402,-0.04,-0.0399,-0.0398,-0.0396,-0.0395,-0.0393,-0.0392,-0.0389,-0.0388,-0.0385,-0.0384,-0.0383,-0.0382,-0.038,-0.0378,-0.0377,-0.0376,-0.0374,-0.0373,-0.0372,-0.0371,-0.037,-0.0368,-0.0366,-0.0365,-0.0364,-0.0363,-0.0362,-0.0361,-0.0358,-0.0355,-0.0354,-0.0353,-0.0352,-0.0351,-0.0349,-0.0348,-0.0347,-0.0345,-0.0344,-0.0343,-0.0342,-0.034,-0.0339,-0.0333,-0.0331,-0.033,-0.0329,-0.0325,-0.0324,-0.0323,-0.032,-0.0319,-0.0314,-0.0312,-0.031,-0.0309,-0.0308,-0.0306,-0.0305,-0.0304,-0.0303,-0.03,-0.0299,-0.0297,-0.0295,-0.0294,-0.0293,-0.0292,-0.0287,-0.0286,-0.0285,-0.0283,-0.0282,-0.0281,-0.028,-0.0278,-0.0277,-0.0275,-0.0273,-0.0271,-0.0268,-0.0264,-0.0263,-0.0262,-0.0261,-0.026,-0.0256,-0.0255,-0.0254,-0.0253,-0.0251,-0.0248,-0.0245,-0.0244,-0.0243,-0.0242,-0.024,-0.0239,-0.0238,-0.0237,-0.0235,-0.0234,-0.0233,-0.0231,-0.023,-0.0228,-0.0227,-0.0225,-0.0224,-0.0223,-0.0221,-0.022,-0.0218,-0.0217,-0.0216,-0.0213,-0.0212,-0.021,-0.0209,-0.0208,-0.0207,-0.0205,-0.0204,-0.0202,-0.0199,-0.0198,-0.0196,-0.0195,-0.0194,-0.0193,-0.0192,-0.019,-0.0189,-0.0188,-0.0186,-0.0185,-0.0184,-0.0183,-0.0182,-0.0181,-0.018,-0.0179,-0.0178,-0.0177,-0.0174,-0.0173,-0.0172,-0.0171,-0.017,-0.0168,-0.0166,-0.0165,-0.0164,-0.0163,-0.0162,-0.0161,-0.016,-0.0159,-0.0158,-0.0157,-0.0155,-0.0154,-0.0153,-0.0152,-0.0151,-0.015,-0.0149,-0.0145,-0.0144,-0.0143,-0.0142,-0.0141,-0.014,-0.0139,-0.0137,-0.0135,-0.0134,-0.0132,-0.0131,-0.013,-0.0129,-0.0128,-0.0127,-0.0126,-0.0125,-0.0124,-0.0122,-0.0121,-0.0119,-0.0117,-0.0116,-0.0115,-0.0113,-0.0112,-0.0111,-0.011,-0.0108,-0.0107,-0.0106,-0.0105,-0.0104,-0.0103,-0.0102,-0.0101,-0.01,-0.0099,-0.0098,-0.0097,-0.0096,-0.0094,-0.0093,-0.0092,-0.0091,-0.009,-0.0088,-0.0086,-0.0085,-0.0083,-0.0082,-0.0081,-0.008,-0.0079,-0.0077,-0.0076,-0.0075,-0.0072,-0.0071,-0.007,-0.0068,-0.0067,-0.0065,-0.0064,-0.0063,-0.0062,-0.0061,-0.006,-0.0059,-0.0056,-0.0054,-0.0053,-0.0052,-0.0051,-0.005,-0.0049,-0.0048,-0.0047,-0.0046,-0.0045,-0.0043,-0.0041,-0.004,-0.0039,-0.0038,-0.0036,-0.0033,-0.0031,-0.003,-0.0027,-0.0026,-0.0024,-0.0023,-0.0022,-0.0021,-0.002,-0.0019,-0.0018,-0.0017,-0.0016,-0.0014,-0.0013,-0.0011,-0.0009,-0.0008,-0.0007,-0.0006,-0.0004,-0.0003,0.0,0.0002,0.0004,0.0005,0.0006,0.0008,0.0009,0.001,0.0011,0.0012,0.0013,0.0014,0.0016,0.0017,0.0018,0.0019,0.002,0.0021,0.0022,0.0023,0.0024,0.0025,0.0026,0.0028,0.0031,0.0032,0.0033,0.0034,0.0035,0.0036,0.0037,0.0038,0.004,0.0043,0.0044,0.0047,0.0048,0.0049,0.005,0.0052,0.0054,0.0056,0.0057,0.0059,0.006,0.0061,0.0062,0.0065,0.0068,0.007,0.0071,0.0072,0.0073,0.0074,0.0076,0.0078,0.0079,0.0081,0.0083,0.0084,0.0085,0.0086,0.0087,0.009,0.0091,0.0092,0.0093,0.0096,0.0097,0.0099,0.01,0.0103,0.0105,0.0106,0.0107,0.0108,0.0109,0.011,0.0111,0.0112,0.0113,0.0115,0.0116,0.0117,0.0118,0.012,0.0122,0.0123,0.0124,0.0129,0.013,0.0131,0.0132,0.0133,0.0134,0.0136,0.0137,0.0139,0.014,0.0141,0.0142,0.0143,0.0145,0.0146,0.0147,0.0149,0.0152,0.0153,0.0154,0.0158,0.0159,0.016,0.0163,0.0164,0.0165,0.0169,0.017,0.0171,0.0172,0.0173,0.0174,0.0176,0.0178,0.0179,0.018,0.0181,0.0182,0.0183,0.0184,0.0185,0.0186,0.0188,0.0189,0.019,0.0191,0.0193,0.0194,0.0197,0.0199,0.02,0.0201,0.0203,0.0208,0.0209,0.021,0.0211,0.0212,0.0213,0.0215,0.0216,0.0219,0.022,0.0221,0.0222,0.0224,0.0225,0.0226,0.0227,0.0228,0.0229,0.023,0.0232,0.0234,0.0239,0.024,0.0242,0.0243,0.0244,0.0246,0.0247,0.0248,0.0249,0.025,0.0252,0.0253,0.0254,0.0255,0.0256,0.0258,0.0259,0.0261,0.0262,0.0265,0.0266,0.0268,0.0269,0.0276,0.0278,0.0281,0.0282,0.0284,0.0285,0.0286,0.0288,0.0289,0.0292,0.0293,0.0294,0.0297,0.0298,0.0301,0.0306,0.0308,0.031,0.0311,0.0312,0.0313,0.0315,0.0316,0.0317,0.0318,0.0319,0.0322,0.0323,0.0324,0.0326,0.0327,0.0328,0.0329,0.033,0.0332,0.0336,0.0337,0.0338,0.0339,0.034,0.0344,0.0346,0.0352,0.0353,0.0354,0.0356,0.0359,0.036,0.0362,0.0363,0.0364,0.0365,0.037,0.0371,0.0372,0.0374,0.0375,0.0376,0.0377,0.0378,0.0379,0.038,0.0388,0.0389,0.0391,0.0393,0.0394,0.0395,0.0398,0.0399,0.04,0.0401,0.0402,0.0405,0.0408,0.0409,0.0411,0.0416,0.0417,0.0419,0.0421,0.0422,0.0423,0.0425,0.0427,0.0428,0.043,0.0433,0.0434,0.0435,0.0437,0.0438,0.0448,0.0449,0.0451,0.0454,0.0456,0.0461,0.0462,0.0464,0.0466,0.0468,0.047,0.0474,0.0475,0.048,0.0482,0.0483,0.0486,0.0487,0.0492,0.0495,0.0498,0.0499,0.0501,0.0503,0.0504,0.0509,0.051,0.0516,0.0518,0.0519,0.0521,0.053,0.0532,0.0535,0.0538,0.0541,0.0543,0.0547,0.0549,0.055,0.0552,0.0555,0.0559,0.0561,0.0563,0.0566,0.0571,0.0573,0.0574,0.0579,0.0586,0.0592,0.0594,0.0595,0.0599,0.0601,0.0603,0.0609,0.0614,0.0615,0.0616,0.062,0.063,0.0632,0.0635,0.0637,0.0644,0.0651,0.0653,0.0659,0.0669,0.0682,0.0689,0.0691,0.0697,0.07,0.0702,0.0717,0.0718,0.073,0.0738,0.074,0.0753,0.0757,0.0762,0.0764,0.0767,0.0775,0.0792,0.0803,0.0804,0.0818,0.0825,0.083,0.0832,0.0834,0.0839,0.0848,0.0849,0.0858,0.0861,0.0885,0.0896,0.093,0.0954,0.1,0.1043,0.1072,0.1129,0.125],"counts":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,2,1,1,2,2,2,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,3,1,1,1,1,1,1,2,1,1,2,2,3,2,1,1,1,1,2,1,2,2,1,1,1,1,1,1,2,1,2,2,1,1,1,2,1,1,1,1,2,1,1,1,1,1,1,2,1,2,1,1,2,1,1,1,1,1,1,2,1,1,4,2,1,2,1,4,1,1,2,2,2,2,2,1,1,1,1,1,1,2,3,1,1,1,1,2,2,1,1,1,1,1,1,1,2,1,3,2,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,2,1,2,1,1,2,1,1,1,2,1,1,1,2,1,1,1,2,1,1,1,2,1,1,1,1,1,2,1,2,2,1,1,1,1,2,1,3,1,1,1,1,2,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,3,2,2,1,1,1,1,3,1,1,3,1,2,2,1,1,1,1,1,1,1,1,2,2,1,1,1,2,1,2,2,1,2,2,1,1,2,1,2,1,2,1,2,1,2,2,3,1,1,1,1,1,4,1,1,2,2,1,1,2,4,3,2,1,3,1,1,2,2,1,1,2,2,2,1,1,1,1,2,3,2,1,1,2,1,1,2,1,1,1,3,1,3,1,2,2,3,1,1,1,2,2,4,2,3,2,3,5,4,1,1,2,4,2,2,3,3,1,3,1,3,3,2,1,1,1,1,4,1,1,3,2,1,1,1,1,2,2,1,2,2,1,1,1,1,1,1,4,2,2,1,2,1,2,1,2,1,3,4,2,2,2,2,1,3,1,2,2,3,1,1,3,1,1,2,2,1,2,1,2,1,3,1,2,4,1,1,2,3,1,2,2,1,2,3,1,2,1,3,1,2,1,2,4,2,1,2,1,1,1,1,1,1,2,1,1,1,1,1,4,1,3,2,1,1,1,1,1,3,2,3,1,1,1,2,1,1,2,1,2,3,2,1,2,2,2,2,1,2,1,1,2,1,1,1,1,3,1,1,2,1,1,1,2,2,2,1,1,1,3,2,2,2,2,1,1,1,1,2,2,1,1,2,4,1,1,2,1,2,3,2,4,3,2,1,1,1,2,2,1,4,1,1,4,3,2,2,4,2,3,2,2,1,1,2,1,4,1,1,1,1,1,3,3,1,1,2,4,3,1,1,1,1,1,1,1,1,1,1,1,3,1,1,1,2,1,1,1,3,1,3,1,2,2,1,2,1,1,2,2,1,1,2,1,1,1,1,1,4,2,2,2,2,1,1,1,1,2,1,2,1,2,2,1,5,1,1,1,2,2,2,1,2,2,2,3,1,2,3,1,1,2,3,2,3,2,1,1,1,3,1,1,2,1,4,1,1,1,1,2,1,1,1,1,3,1,1,1,2,1,1,1,1,2,1,2,1,1,3,1,1,2,2,3,2,2,2,1,1,1,1,1,1,2,3,2,1,1,1,2,1,3,1,1,2,1,2,1,1,1,2,5,2,1,1,1,1,1,1,1,1,5,2,3,2,2,1,1,1,2,1,2,2,1,2,2,1,1,3,2,1,1,1,2,2,1,2,1,1,1,1,1,3,2,1,1,2,2,1,2,1,2,2,2,2,2,1,1,1,1,1,1,1,1,1,3,3,2,3,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,3,1,2,3,1,1,2,2,3,1,1,1,2,1,1,1,1,2,1,2,1,1,2,3,1,1,2,1,1,1,3,2,1,1,1,2,1,1,1,3,2,1,1,1,1,1,1,2,2,1,1,1,2,1,1,1,2,1,1,1,1,1,1,1,2,1,1,1,1,1,1,2,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,3,1,1,1,2,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,3,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1],"n":1430,"n_antibodies":12,"median":-0.0128,"fraction_negative":0.6182,"fraction_positive":0.3811}},"validated":{"rate":[0.23,0.49,0.8],"difference":[0.23,0.49,0.8]},"per_case":[0.23,0.8],"limits":["The changes of score come from predictions of 4 models for antibody-antigen complexes (Chai-1, Protenix v0.5.0, Boltz-1, Boltz-2). The probabilities are not established for another prediction model or another class of interface.","Few antibodies have predictions that score 0.23 or above, so the checks on antibodies held out from the pool varied between divisions of the data. At 0.80 the range of a success rate covered the observed change in 100.0% of benchmark draws (median of 20 divisions; 84.7 to 100.0%), and the range of a difference between two methods in 100.0% (78.0 to 100.0%).","Within 0.10 of the 0.80 boundary the probability is somewhat high: the boundary was crossed in 29.8% of cases where the pool gave 30.7% on average (medians of the divisions).","The pools rest on few antibodies: 12 for the high class (1,430 changes), 23 for the medium class (570) and 23 for the acceptable class (180).","No probability is given for one prediction at 0.49: there the estimate was no better than one rate for all predictions. A comparison still sums the expected number of changes at that threshold from the pool.","A comparison takes the targets as independent. Several interfaces of one entry share their reference, so the range can be too narrow for them.","For the difference between two methods the range is given under two assumptions: their scores change independently, or together. On held-out antibodies both verdicts changed in 0 of 8 pairs of predictions that lay within their intervals of the 0.80 boundary; 2.0 were expected if independent and 0.5 if together.","The changes run from the reference of the target to a second reference and are not symmetric: 62% of the changes in the high class are negative, and 61% of those in the medium class are positive."],"source":{"interfaces":"antibody-antigen interfaces","dockq":"DockQ v2.1.3, no_align","models":["Chai-1","Protenix v0.5.0","Boltz-1","Boltz-2"],"n_antibodies":80,"cases":"every sample of a predicted structure scored against the experimental structure of its target and against a second experimental structure of the same complex from another publication; the change is the second score minus the first, and the class is that of the first score"},"validation":{"n_cases":16435,"n_top":3287,"n_antibodies":107,"divisions":20,"pseudo_benchmarks":50,"nominal_range":[0.902,0.971],"C1":{"0.23":{"brier_pool":{"median":0.0008,"min":0.0,"max":0.0056,"n":20},"brier_constant":{"median":0.001,"min":0.0,"max":0.0075,"n":20},"pool_better_than_constant":16,"observed":{"median":0.001,"min":0.0,"max":0.0075,"n":20},"predicted":{"median":0.0009,"min":0.0,"max":0.0047,"n":20},"expected_changes_total":18.623,"observed_changes_total":25.0,"near_observed":{"median":0.03,"min":0.0,"max":0.0811,"n":10},"near_predicted":{"median":0.0211,"min":0.003,"max":0.0456,"n":10}},"0.49":{"brier_pool":{"median":0.0026,"min":0.0,"max":0.0095,"n":20},"brier_constant":{"median":0.0031,"min":0.0,"max":0.0125,"n":20},"pool_better_than_constant":11,"observed":{"median":0.0031,"min":0.0,"max":0.0125,"n":20},"predicted":{"median":0.0025,"min":0.0003,"max":0.0141,"n":20},"expected_changes_total":61.4561,"observed_changes_total":66.0,"near_observed":{"n":0},"near_predicted":{"n":0}},"0.8":{"brier_pool":{"median":0.0349,"min":0.0093,"max":0.0828,"n":20},"brier_constant":{"median":0.057,"min":0.0159,"max":0.1236,"n":20},"pool_better_than_constant":20,"observed":{"median":0.0603,"min":0.015,"max":0.1302,"n":20},"predicted":{"median":0.06,"min":0.0103,"max":0.1283,"n":20},"expected_changes_total":1338.2682,"observed_changes_total":1324.0,"near_observed":{"median":0.2981,"min":0.2409,"max":0.3435,"n":19},"near_predicted":{"median":0.3068,"min":0.2651,"max":0.3432,"n":19},"brier_logistic":{"median":0.0424,"min":0.0111,"max":0.0917,"n":20},"pool_better_than_logistic":20,"logistic_better_than_pool":0,"near_predicted_logistic":{"median":0.2798,"min":0.0384,"max":0.4003,"n":19}}},"C2":{"0.23":{"coverage":{"median":1.0,"min":0.92,"max":1.0,"n":19},"zero_range_and_no_change":{"median":1.0,"min":1.0,"max":1.0,"n":14},"cells":3000,"cells_with_a_range":1978,"zero_range_but_changed":0,"verdict":"generous"},"0.49":{"coverage":{"median":1.0,"min":0.6667,"max":1.0,"n":20},"zero_range_and_no_change":{"median":1.0,"min":0.6786,"max":1.0,"n":5},"cells":3000,"cells_with_a_range":2800,"zero_range_but_changed":14,"verdict":"generous"},"0.8":{"coverage":{"median":1.0,"min":0.8467,"max":1.0,"n":20},"zero_range_and_no_change":{"median":1.0,"min":1.0,"max":1.0,"n":2},"cells":3000,"cells_with_a_range":2900,"zero_range_but_changed":0,"verdict":"generous"}},"C3":{"0.23":{"independent":{"coverage":{"median":1.0,"min":0.9467,"max":1.0,"n":19},"cells":3000,"cells_with_a_range":2451,"verdict":"generous"},"together":{"coverage":{"median":1.0,"min":0.9467,"max":1.0,"n":19},"cells":3000,"cells_with_a_range":2451,"verdict":"generous"}},"0.49":{"independent":{"coverage":{"median":1.0,"min":0.7267,"max":1.0,"n":20},"cells":3000,"cells_with_a_range":2922,"verdict":"generous"},"together":{"coverage":{"median":1.0,"min":0.7267,"max":1.0,"n":20},"cells":3000,"cells_with_a_range":2922,"verdict":"generous"}},"0.8":{"independent":{"coverage":{"median":1.0,"min":0.78,"max":1.0,"n":20},"cells":3000,"cells_with_a_range":3000,"verdict":"generous"},"together":{"coverage":{"median":1.0,"min":0.76,"max":1.0,"n":20},"cells":3000,"cells_with_a_range":3000,"verdict":"generous"}}},"entanglement":{"0.23":{"pairs":{"median":0.0,"min":0.0,"max":2.0,"n":20},"both_changed":{"median":0.0,"min":0.0,"max":0.0,"n":20},"one_changed":{"median":0.0,"min":0.0,"max":0.0,"n":20},"expected_both_independent":{"median":0.0,"min":0.0,"max":0.0106,"n":20},"expected_both_together":{"median":0.0,"min":0.0,"max":0.0678,"n":20},"fixed_split":{"pairs":0,"both_changed":0,"one_changed":0,"expected_both_independent":0.0,"expected_both_together":0.0}},"0.49":{"pairs":{"median":1.0,"min":0.0,"max":2.0,"n":20},"both_changed":{"median":0.0,"min":0.0,"max":0.0,"n":20},"one_changed":{"median":0.0,"min":0.0,"max":2.0,"n":20},"expected_both_independent":{"median":0.0158,"min":0.0,"max":0.117,"n":20},"expected_both_together":{"median":0.04,"min":0.0,"max":0.1795,"n":20},"fixed_split":{"pairs":0,"both_changed":0,"one_changed":0,"expected_both_independent":0.0,"expected_both_together":0.0}},"0.8":{"pairs":{"median":8.0,"min":0.0,"max":42.0,"n":20},"both_changed":{"median":0.0,"min":0.0,"max":4.0,"n":20},"one_changed":{"median":7.0,"min":0.0,"max":33.0,"n":20},"expected_both_independent":{"median":1.8769,"min":0.0,"max":5.2169,"n":20},"expected_both_together":{"median":0.4345,"min":0.0,"max":1.2943,"n":20},"fixed_split":{"pairs":8,"both_changed":0,"one_changed":7,"expected_both_independent":1.9778,"expected_both_together":0.4894}}},"controls":{"positive1":"constants of the fixed split equal the packaged ones","positive2":[{"model":"chai1","n":84,"mean":-1.5712182554287815,"sd":2.2930306395004716,"sim_mean":-1.59355,"sim_sd":2.2992495291942543},{"model":"protenix1","n":54,"mean":-0.5428843086737823,"sd":1.0711565331571484,"sim_mean":-0.5323,"sim_sd":1.0775698167636285},{"model":"boltz1","n":54,"mean":0.07777777777777779,"sd":0.27496109638981464,"sim_mean":0.07705,"sim_sd":0.2746148166068248}],"negative1_coverage_0p8_other_unit":{"median":0.5867,"min":0.3867,"max":0.72,"n":20},"negative2_zero_pool":0.0,"positive3":{"probability":0.0,"ranges":1.0408340855860843e-17}},"decisions":{"rate_ranges_given_at":[0.23,0.49,0.8],"difference_ranges_given_at":[0.23,0.49,0.8],"per_case_probability":{"replace_logistic_at_0p8":true,"give_at":{"0.23":true,"0.49":false,"0.8":true}}}}},"general":{"kind":"shifts","grades":[0.23,0.49,0.8],"classes":["incorrect","acceptable","medium","high"],"min_n":30,"pools":{"incorrect":{"values":[-0.0178,-0.0128,-0.0101,-0.0099,-0.0089,-0.0087,-0.0053,-0.0045,-0.0041,-0.0032,-0.0023,-0.0018,-0.0014,-0.0013,-0.0012,-0.0011,-0.0009,-0.0007,-0.0006,-0.0005,-0.0004,-0.0003,-0.0002,-0.0001,0.0,0.0001,0.0002,0.0003,0.0004,0.0005,0.0006,0.0008,0.001,0.0011,0.0012,0.0016,0.0023,0.0026,0.0027,0.0031,0.004,0.0044,0.0049,0.005,0.0052,0.0054,0.0066,0.0096,0.0099,0.0167,0.2734,0.2868],"counts":[1,1,1,1,1,1,2,2,1,1,1,2,1,1,2,1,3,1,1,4,1,3,6,25,51,13,7,3,2,1,1,2,3,2,1,2,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1],"n":169,"n_targets":30,"median":0.0,"fraction_negative":0.3787,"fraction_positive":0.3195},"acceptable":{"values":[-0.4449,-0.3652,-0.3526,-0.3515,-0.3513,-0.3222,-0.2578,-0.2547,-0.2483,-0.2448,-0.2346,-0.2208,-0.1121,-0.093,-0.0791,-0.079,-0.0735,-0.0667,-0.0549,-0.0528,-0.0482,-0.0478,-0.0465,-0.0435,-0.0421,-0.0419,-0.041,-0.0397,-0.0355,-0.0344,-0.0337,-0.0288,-0.0282,-0.0247,-0.0202,-0.0134,-0.0096,-0.006,-0.0052,-0.0051,-0.0031,-0.0025,-0.0022,-0.001,-0.0006,-0.0005,-0.0003,0.0,0.002,0.0024,0.0033,0.0044,0.0065,0.0079,0.0089,0.0092,0.0093,0.0108,0.0109,0.0123,0.0136,0.0139,0.0141,0.0142,0.0145,0.0153,0.0175,0.0183,0.0275,0.0282,0.04,0.0463,0.0485,0.0538,0.286,0.2894,0.346,0.3973,0.4108,0.5023,0.5818,0.6017],"counts":[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"n":83,"n_targets":20,"median":-0.0031,"fraction_negative":0.5783,"fraction_positive":0.4096},"medium":{"values":[-0.7398,-0.7365,-0.7359,-0.7357,-0.7076,-0.707,-0.7068,-0.6433,-0.6418,-0.6409,-0.3659,-0.354,-0.2534,-0.2523,-0.2332,-0.2213,-0.1796,-0.1758,-0.1683,-0.163,-0.1608,-0.1559,-0.1167,-0.1096,-0.1089,-0.089,-0.0826,-0.0704,-0.0696,-0.0667,-0.0624,-0.0593,-0.0521,-0.0494,-0.046,-0.0385,-0.0369,-0.0354,-0.033,-0.0288,-0.0285,-0.027,-0.0267,-0.0236,-0.0235,-0.0174,-0.017,-0.0167,-0.0166,-0.0164,-0.0161,-0.0159,-0.0129,-0.0124,-0.0119,-0.0118,-0.0113,-0.0094,-0.0092,-0.0087,-0.0086,-0.0082,-0.008,-0.0066,-0.0065,-0.006,-0.0057,-0.0047,-0.0045,-0.0042,-0.0039,-0.0036,-0.0029,-0.0028,-0.0018,-0.0009,-0.0008,-0.0005,0.0,0.0005,0.0013,0.002,0.0027,0.0033,0.0042,0.0049,0.0054,0.0069,0.0082,0.0085,0.0089,0.0092,0.0111,0.0124,0.0127,0.0145,0.0149,0.0172,0.0178,0.0192,0.0246,0.0252,0.0265,0.0285,0.0291,0.0313,0.0324,0.0328,0.033,0.0334,0.0355,0.0357,0.0383,0.0409,0.0419,0.0444,0.0446,0.0495,0.0504,0.0546,0.0571,0.0633,0.0652,0.0671,0.0677,0.069,0.0702,0.0713,0.0716,0.0749,0.0751,0.0774,0.0827,0.0915,0.0938,0.0966,0.1059,0.1182,0.1191,0.1259,0.1316,0.138,0.1381,0.1408,0.1436,0.1498,0.1559,0.1608,0.1609,0.1633,0.1973,0.2615,0.265,0.2747,0.2781,0.2789,0.2827,0.2841],"counts":[1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,2,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,2,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],"n":168,"n_targets":38,"median":0.0003,"fraction_negative":0.494,"fraction_positive":0.5},"high":{"values":[-0.846,-0.8442,-0.8439,-0.7959,-0.7954,-0.7952,-0.5791,-0.469,-0.403,-0.3817,-0.348,-0.3227,-0.3163,-0.3109,-0.3004,-0.2948,-0.2913,-0.2912,-0.2465,-0.2305,-0.2168,-0.2094,-0.1929,-0.1554,-0.131,-0.1167,-0.0886,-0.087,-0.0665,-0.063,-0.0622,-0.0607,-0.0605,-0.0547,-0.0519,-0.0478,-0.0425,-0.04,-0.0361,-0.0283,-0.0255,-0.023,-0.0212,-0.0198,-0.0182,-0.0177,-0.0176,-0.016,-0.0153,-0.0149,-0.0125,-0.0124,-0.0121,-0.012,-0.0117,-0.0103,-0.0094,-0.0089,-0.0087,-0.0083,-0.008,-0.0079,-0.0076,-0.0071,-0.007,-0.0063,-0.006,-0.0056,-0.005,-0.0047,-0.0036,-0.0035,-0.0025,-0.0023,-0.0015,-0.0014,-0.0011,-0.0009,-0.0006,-0.0005,-0.0004,0.0005,0.0012,0.0015,0.0018,0.0021,0.0023,0.0024,0.0028,0.0029,0.0031,0.0036,0.0038,0.004,0.0056,0.0057,0.006,0.007,0.0073,0.0075,0.0079,0.0081,0.0086,0.0089,0.0099,0.01,0.0113,0.0138,0.0139,0.0149,0.0184,0.0191,0.0195,0.0211,0.0302,0.0341,0.0345,0.0468,0.0542,0.0644,0.0728,0.0774],"counts":[1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,2,1,1,1,1,2,1,1,1,1,2,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,1],"n":130,"n_targets":34,"median":-0.0077,"fraction_negative":0.6692,"fraction_positive":0.3308}},"validated":{"rate":[0.23,0.49,0.8],"difference":[0.23,0.49,0.8]},"per_case":[0.8],"limits":["The changes of score come from the top-ranked predictions of 2 models (Boltz-1, Chai-1) for protein complexes that contain no antibody, taken from the public evaluation of Boltz-1. The probabilities are not established for another prediction model.","The checks on targets held out from the pools varied between divisions of the data. At 0.80 the range of a success rate covered the observed change in 100.0% of benchmark draws (median of 20 divisions; 36.0 to 100.0%), and the range of a difference between two methods in 100.0% (100.0 to 100.0%).","Within 0.10 of the 0.80 boundary the boundary was crossed in 29.3% of cases where the pool gave 29.6% on average (medians of the divisions).","The pools rest on few targets: 34 for the high class (130 changes), 38 for the medium class (168) and 20 for the acceptable class (83).","No probability is given for one prediction at 0.23 and 0.49: there the estimate was no better than one rate for all predictions. A comparison still sums the expected number of changes at that threshold from the pool.","The second structures come from any publication and are structures of the same proteins; they may differ from the structure of the target in their ligands or their state.","A comparison takes the targets as independent. Several interfaces of one entry share their reference, so the range can be too narrow for them.","The changes run from the reference of the target to a second reference and are not symmetric: 67% of the changes in the high class are negative.","No interval for a single predicted structure is given for these interfaces; the column of verdicts in doubt is left empty."],"source":{"interfaces":"protein-protein interfaces that contain no antibody","dockq":"DockQ v2.1.3, no_align","models":["Boltz-1","Chai-1"],"n_targets":94,"cases":"the top-ranked predicted structure of each model, scored against the experimental structure of its target and against a second experimental structure of the same complex; the change is the second score minus the first, and the class is that of the first score"},"validation":{"n_cases":726,"n_targets":126,"n_units":149,"models":["Boltz-1","Chai-1"],"divisions":20,"pseudo_benchmarks":50,"nominal_range":[0.902,0.971],"C1":{"0.23":{"brier_pool":{"median":0.0713,"min":0.0247,"max":0.139,"n":20},"brier_constant":{"median":0.0706,"min":0.0199,"max":0.1329,"n":20},"pool_better_than_constant":3,"observed":{"median":0.0761,"min":0.0161,"max":0.1439,"n":20},"predicted":{"median":0.0689,"min":0.0452,"max":0.1009,"n":20},"expected_changes_total":251.7271,"observed_changes_total":275.0,"near_observed":{"n":0},"near_predicted":{"n":0}},"0.49":{"brier_pool":{"median":0.0799,"min":0.0246,"max":0.1456,"n":20},"brier_constant":{"median":0.0812,"min":0.0278,"max":0.1501,"n":20},"pool_better_than_constant":9,"observed":{"median":0.0889,"min":0.0225,"max":0.1667,"n":20},"predicted":{"median":0.0763,"min":0.0483,"max":0.0994,"n":20},"expected_changes_total":290.084,"observed_changes_total":332.0,"near_observed":{"median":0.0667,"min":0.0333,"max":0.1515,"n":3},"near_predicted":{"median":0.1563,"min":0.1195,"max":0.1697,"n":3}},"0.8":{"brier_pool":{"median":0.0913,"min":0.0568,"max":0.1618,"n":20},"brier_constant":{"median":0.1078,"min":0.0647,"max":0.1634,"n":20},"pool_better_than_constant":17,"observed":{"median":0.1222,"min":0.0562,"max":0.197,"n":20},"predicted":{"median":0.1382,"min":0.0933,"max":0.1819,"n":20},"expected_changes_total":516.3771,"observed_changes_total":480.0,"near_observed":{"median":0.2933,"min":0.1818,"max":0.5227,"n":20},"near_predicted":{"median":0.2958,"min":0.2199,"max":0.3615,"n":20}}},"C2":{"0.23":{"coverage":{"median":1.0,"min":0.5,"max":1.0,"n":20},"coverage_by_division":[1.0,1.0,1.0,1.0,1.0,1.0,0.7,1.0,1.0,0.5,1.0,1.0,1.0,1.0,1.0,1.0,0.5,1.0,1.0,1.0],"zero_range_and_no_change":{"n":0},"cells":2000,"cells_with_a_range":2000,"zero_range_but_changed":0,"verdict":"generous"},"0.49":{"coverage":{"median":1.0,"min":0.42,"max":1.0,"n":20},"coverage_by_division":[1.0,0.59,0.94,0.78,1.0,1.0,1.0,1.0,1.0,0.42,0.69,1.0,1.0,1.0,1.0,1.0,0.5,0.5,1.0,0.97],"zero_range_and_no_change":{"n":0},"cells":2000,"cells_with_a_range":2000,"zero_range_but_changed":0,"verdict":"generous"},"0.8":{"coverage":{"median":1.0,"min":0.36,"max":1.0,"n":20},"coverage_by_division":[1.0,0.53,0.99,0.75,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.36,1.0,1.0],"zero_range_and_no_change":{"n":0},"cells":2000,"cells_with_a_range":2000,"zero_range_but_changed":0,"verdict":"generous"}},"C3":{"0.23":{"independent":{"coverage":{"median":1.0,"min":1.0,"max":1.0,"n":20},"cells":1000,"cells_with_a_range":1000,"verdict":"generous"},"together":{"coverage":{"median":1.0,"min":1.0,"max":1.0,"n":20},"cells":1000,"cells_with_a_range":1000,"verdict":"generous"}},"0.49":{"independent":{"coverage":{"median":1.0,"min":1.0,"max":1.0,"n":20},"cells":1000,"cells_with_a_range":1000,"verdict":"generous"},"together":{"coverage":{"median":1.0,"min":0.78,"max":1.0,"n":20},"cells":1000,"cells_with_a_range":1000,"verdict":"generous"}},"0.8":{"independent":{"coverage":{"median":1.0,"min":1.0,"max":1.0,"n":20},"cells":1000,"cells_with_a_range":1000,"verdict":"generous"},"together":{"coverage":{"median":1.0,"min":0.82,"max":1.0,"n":20},"cells":1000,"cells_with_a_range":1000,"verdict":"generous"}}},"controls":{"positive1":{"cases":726,"class_changed":143},"positive2":[{"model":"Boltz-1","n":38,"mean":-0.5099761684099036,"sd":1.7236319629810624,"sim_mean":-0.5059,"sim_sd":1.7247507617044266},{"model":"Chai-1","n":38,"mean":-0.010876472924665648,"sd":1.7528745097880059,"sim_mean":-0.0155,"sim_sd":1.7545540031586373}],"negative1_coverage_0p8_other_unit":{"median":0.765,"min":0.1,"max":0.99,"n":20},"negative2_zero_pool":0.0,"positive3":{"probability":0.0,"ranges":1.3877787807814457e-17}},"decisions":{"rate_ranges_given_at":[0.23,0.49,0.8],"difference_ranges_given_at":[0.23,0.49,0.8],"per_case_probability_given_at":[0.8]}}}}};
+var REFQ_CASES = [{"label":"class table of the antibody set, score 0.48","call":"query","args":[0.48],"kwargs":{"table":"antibody"},"expect":{"class":"acceptable","changes":0.6486}},{"label":"class table of the general set, score 0.62","call":"query","args":[0.62],"kwargs":{"table":"general"},"expect":{"class":"medium","changes":0.4298}},{"label":"experimental structure, crystal reference at 2.0 A","call":"estimate","args":[0.78,"xray",2.0],"kwargs":{"rfree":0.24},"expect":{"half_width":0.2171,"flip":{"0.23":0.0,"0.49":0.0205,"0.8":0.457}}},{"label":"experimental structure, cryo-EM reference at 3.8 A","call":"estimate","args":[0.78,"em",3.8],"kwargs":{},"expect":{"half_width":0.284,"flip":{"0.23":0.0,"0.49":0.0205,"0.8":0.457}}},{"label":"experimental structure, general model, 2.4 A","call":"estimate","args":[0.62,"xray",2.4],"kwargs":{"model":"general"},"expect":{"half_width":0.3755,"flip":{"0.23":0.003,"0.49":0.0787,"0.8":0.2831}}},{"label":"predicted structure, score 0.78","call":"estimate_predicted","args":[0.78],"kwargs":{},"expect":{"category":"success","half_width":0.1,"flip":{"0.23":0.0,"0.8":0.4316}}},{"label":"predicted structure, score 0.15","call":"estimate_predicted","args":[0.15],"kwargs":{},"expect":{"category":"incorrect","half_width":0.0079,"flip":{"0.23":0.0003,"0.8":0.0}}},{"label":"predicted structure, score 0.85","call":"estimate_predicted","args":[0.85],"kwargs":{},"expect":{"category":"success","half_width":0.1,"flip":{"0.23":0.0,"0.8":0.2133}}},{"label":"threshold 0.23","call":"crossing","args":[0.23],"kwargs":{},"expect":{"experimental":{"fraction":0.0051,"ci":[0.002,0.0087]},"predicted":{"fraction":0.005,"ci":[0.0012,0.0124]},"predicted_all":{"fraction":0.0015,"ci":[0.0003,0.0033]}}},{"label":"threshold 0.60","call":"crossing","args":[0.6],"kwargs":{},"expect":{"experimental":{"fraction":0.0692,"ci":[0.0468,0.0934]},"predicted":{"fraction":0.021,"ci":[0.0048,0.0501]},"predicted_all":{"fraction":0.0064,"ci":[0.0013,0.0147]}}},{"label":"threshold 0.80","call":"crossing","args":[0.8],"kwargs":{},"expect":{"experimental":{"fraction":0.1841,"ci":[0.1546,0.2147]},"predicted":{"fraction":0.2305,"ci":[0.1524,0.2801]},"predicted_all":{"fraction":0.07,"ci":[0.0321,0.1055]}}},{"label":"change of the verdict at 0.80, score 0.83","call":"change_probability","args":[0.83,0.8],"kwargs":{},"expect":0.35454545454545455},{"label":"change of the verdict at 0.23, score 0.25","call":"change_probability","args":[0.25,0.23],"kwargs":{},"expect":0.28888888888888886},{"label":"comparison of three methods on 24 targets","call":"compare","args":[[{"target":"t01","entry":"e01","model":"A","dockq":0.91},{"target":"t01","entry":"e01","model":"B","dockq":0.85},{"target":"t01","entry":"e01","model":"C","dockq":0.55},{"target":"t02","entry":"e01","model":"A","dockq":0.84},{"target":"t02","entry":"e01","model":"B","dockq":0.84},{"target":"t02","entry":"e01","model":"C","dockq":0.5},{"target":"t03","entry":"e02","model":"A","dockq":0.82},{"target":"t03","entry":"e02","model":"B","dockq":0.88},{"target":"t03","entry":"e02","model":"C","dockq":0.49},{"target":"t04","entry":"e02","model":"A","dockq":0.79},{"target":"t04","entry":"e02","model":"B","dockq":0.76},{"target":"t04","entry":"e02","model":"C","dockq":0.47},{"target":"t05","entry":"e03","model":"A","dockq":0.77},{"target":"t05","entry":"e03","model":"B","dockq":0.8},{"target":"t05","entry":"e03","model":"C","dockq":0.46},{"target":"t06","entry":"e03","model":"A","dockq":0.66},{"target":"t06","entry":"e03","model":"B","dockq":0.6},{"target":"t06","entry":"e03","model":"C","dockq":0.4},{"target":"t07","entry":"e04","model":"A","dockq":0.52},{"target":"t07","entry":"e04","model":"B","dockq":0.52},{"target":"t07","entry":"e04","model":"C","dockq":0.31},{"target":"t08","entry":"e04","model":"A","dockq":0.48},{"target":"t08","entry":"e04","model":"B","dockq":0.54},{"target":"t08","entry":"e04","model":"C","dockq":0.29},{"target":"t09","entry":"e05","model":"A","dockq":0.31},{"target":"t09","entry":"e05","model":"B","dockq":0.28},{"target":"t09","entry":"e05","model":"C","dockq":0.19},{"target":"t10","entry":"e05","model":"A","dockq":0.24},{"target":"t10","entry":"e05","model":"B","dockq":0.27},{"target":"t10","entry":"e05","model":"C","dockq":0.14},{"target":"t11","entry":"e06","model":"A","dockq":0.22},{"target":"t11","entry":"e06","model":"B","dockq":0.16},{"target":"t11","entry":"e06","model":"C","dockq":0.13},{"target":"t12","entry":"e06","model":"A","dockq":0.12},{"target":"t12","entry":"e06","model":"B","dockq":0.12},{"target":"t12","entry":"e06","model":"C","dockq":0.07},{"target":"t13","entry":"e07","model":"A","dockq":0.05},{"target":"t13","entry":"e07","model":"B","dockq":0.11},{"target":"t13","entry":"e07","model":"C","dockq":0.03},{"target":"t14","entry":"e07","model":"A","dockq":0.88},{"target":"t14","entry":"e07","model":"B","dockq":0.85},{"target":"t14","entry":"e07","model":"C","dockq":0.53},{"target":"t15","entry":"e08","model":"A","dockq":0.81},{"target":"t15","entry":"e08","model":"B","dockq":0.84},{"target":"t15","entry":"e08","model":"C","dockq":0.49},{"target":"t16","entry":"e08","model":"A","dockq":0.74},{"target":"t16","entry":"e08","model":"B","dockq":0.68},{"target":"t16","entry":"e08","model":"C","dockq":0.44},{"target":"t17","entry":"e09","model":"A","dockq":0.61},{"target":"t17","entry":"e09","model":"B","dockq":0.61},{"target":"t17","entry":"e09","model":"C","dockq":0.37},{"target":"t18","entry":"e09","model":"A","dockq":0.45},{"target":"t18","entry":"e09","model":"B","dockq":0.51},{"target":"t18","entry":"e09","model":"C","dockq":0.27},{"target":"t19","entry":"e10","model":"A","dockq":0.2},{"target":"t19","entry":"e10","model":"B","dockq":0.17},{"target":"t19","entry":"e10","model":"C","dockq":0.12},{"target":"t20","entry":"e10","model":"A","dockq":0.03},{"target":"t20","entry":"e10","model":"B","dockq":0.06},{"target":"t20","entry":"e10","model":"C","dockq":0.02},{"target":"t21","entry":"e11","model":"A","dockq":0.86},{"target":"t21","entry":"e11","model":"B","dockq":0.8},{"target":"t21","entry":"e11","model":"C","dockq":0.52},{"target":"t22","entry":"e11","model":"A","dockq":0.79},{"target":"t22","entry":"e11","model":"B","dockq":0.79},{"target":"t22","entry":"e11","model":"C","dockq":0.47},{"target":"t23","entry":"e12","model":"A","dockq":0.5},{"target":"t23","entry":"e12","model":"B","dockq":0.56},{"target":"t23","entry":"e12","model":"C","dockq":0.3},{"target":"t24","entry":"e12","model":"A","dockq":0.1},{"target":"t24","entry":"e12","model":"B","dockq":0.07},{"target":"t24","entry":"e12","model":"C","dockq":0.06}]],"kwargs":{"group":"entry","n_boot":200},"expect":{"by_threshold":{"0.23":{"methods":{"A":{"rate":0.75,"verdicts_with_threshold_inside_interval":2,"exchange":{"expected_changes":0.48035557812000523,"range":[0.7083333333333334,0.75]}},"B":{"rate":0.75,"verdicts_with_threshold_inside_interval":2,"exchange":{"expected_changes":0.30170718865760326,"range":[0.6666666666666666,0.75]}},"C":{"rate":0.6666666666666666,"verdicts_with_threshold_inside_interval":4,"exchange":{"expected_changes":0.4098350914800398,"range":[0.5833333333333334,0.6666666666666666]}}},"pairs":[{"a":"A","b":"B","difference":0.0,"exchange":{"independent":{"range":[-0.041666666666666664,0.041666666666666664],"order_not_kept":null},"together":{"range":[-0.041666666666666664,0.041666666666666664],"order_not_kept":null}}},{"a":"A","b":"C","difference":0.08333333333333333,"exchange":{"independent":{"range":[0.041666666666666664,0.16666666666666666],"order_not_kept":0.016860473658580673},"together":{"range":[0.041666666666666664,0.16666666666666666],"order_not_kept":0.013103206856241369}}},{"a":"B","b":"C","difference":0.08333333333333333,"exchange":{"independent":{"range":[0.041666666666666664,0.16666666666666666],"order_not_kept":0.017291241404327064},"together":{"range":[0.041666666666666664,0.16666666666666666],"order_not_kept":0.01379814914229234}}}]},"0.49":{"methods":{"A":{"rate":0.5833333333333334,"verdicts_with_threshold_inside_interval":4,"exchange":{"expected_changes":1.3093567251461988,"range":[0.5,0.6666666666666666]}},"B":{"rate":0.6666666666666666,"verdicts_with_threshold_inside_interval":4,"exchange":{"expected_changes":0.7675438596491229,"range":[0.5833333333333334,0.7083333333333334]}},"C":{"rate":0.25,"verdicts_with_threshold_inside_interval":11,"exchange":{"expected_changes":3.2760233918128656,"range":[0.125,0.375]}}},"pairs":[{"a":"A","b":"B","difference":-0.08333333333333333,"exchange":{"independent":{"range":[-0.16666666666666666,0.041666666666666664],"order_not_kept":0.27438271550477417},"together":{"range":[-0.125,0.0],"order_not_kept":0.19857002625999962}}},{"a":"A","b":"C","difference":0.3333333333333333,"exchange":{"independent":{"range":[0.16666666666666666,0.4583333333333333],"order_not_kept":3.3138761947976197e-05},"together":{"range":[0.20833333333333334,0.4583333333333333],"order_not_kept":2.186925636584016e-06}}},{"a":"B","b":"C","difference":0.4166666666666667,"exchange":{"independent":{"range":[0.25,0.5],"order_not_kept":1.7169148477895001e-06},"together":{"range":[0.25,0.5],"order_not_kept":9.891112959407299e-08}}}]},"0.8":{"methods":{"A":{"rate":0.25,"verdicts_with_threshold_inside_interval":9,"exchange":{"expected_changes":3.2002678607941766,"range":[0.16666666666666666,0.375]}},"B":{"rate":0.2916666666666667,"verdicts_with_threshold_inside_interval":9,"exchange":{"expected_changes":3.187719298245614,"range":[0.125,0.3333333333333333]}},"C":{"rate":0.0,"verdicts_with_threshold_inside_interval":0,"exchange":{"expected_changes":0.16228070175438597,"range":[0.0,0.041666666666666664]}}},"pairs":[{"a":"A","b":"B","difference":-0.041666666666666664,"exchange":{"independent":{"range":[-0.125,0.16666666666666666],"order_not_kept":0.7151648086882326},"together":{"range":[-0.041666666666666664,0.125],"order_not_kept":0.8357862937144949}}},{"a":"A","b":"C","difference":0.25,"exchange":{"independent":{"range":[0.125,0.375],"order_not_kept":5.393698372701895e-05},"together":{"range":[0.125,0.375],"order_not_kept":1.793459972326672e-06}}},{"a":"B","b":"C","difference":0.2916666666666667,"exchange":{"independent":{"range":[0.125,0.3333333333333333],"order_not_kept":0.0002940827034883602},"together":{"range":[0.125,0.3333333333333333],"order_not_kept":5.476987041314292e-05}}}]}}}},{"label":"other protein complexes: change at 0.80, score 0.83","call":"change_probability","args":[0.83,0.8],"kwargs":{"table":"general"},"expect":0.3076923076923077},{"label":"other protein complexes: the same comparison","call":"compare","args":[[{"target":"t01","entry":"e01","model":"A","dockq":0.91},{"target":"t01","entry":"e01","model":"B","dockq":0.85},{"target":"t01","entry":"e01","model":"C","dockq":0.55},{"target":"t02","entry":"e01","model":"A","dockq":0.84},{"target":"t02","entry":"e01","model":"B","dockq":0.84},{"target":"t02","entry":"e01","model":"C","dockq":0.5},{"target":"t03","entry":"e02","model":"A","dockq":0.82},{"target":"t03","entry":"e02","model":"B","dockq":0.88},{"target":"t03","entry":"e02","model":"C","dockq":0.49},{"target":"t04","entry":"e02","model":"A","dockq":0.79},{"target":"t04","entry":"e02","model":"B","dockq":0.76},{"target":"t04","entry":"e02","model":"C","dockq":0.47},{"target":"t05","entry":"e03","model":"A","dockq":0.77},{"target":"t05","entry":"e03","model":"B","dockq":0.8},{"target":"t05","entry":"e03","model":"C","dockq":0.46},{"target":"t06","entry":"e03","model":"A","dockq":0.66},{"target":"t06","entry":"e03","model":"B","dockq":0.6},{"target":"t06","entry":"e03","model":"C","dockq":0.4},{"target":"t07","entry":"e04","model":"A","dockq":0.52},{"target":"t07","entry":"e04","model":"B","dockq":0.52},{"target":"t07","entry":"e04","model":"C","dockq":0.31},{"target":"t08","entry":"e04","model":"A","dockq":0.48},{"target":"t08","entry":"e04","model":"B","dockq":0.54},{"target":"t08","entry":"e04","model":"C","dockq":0.29},{"target":"t09","entry":"e05","model":"A","dockq":0.31},{"target":"t09","entry":"e05","model":"B","dockq":0.28},{"target":"t09","entry":"e05","model":"C","dockq":0.19},{"target":"t10","entry":"e05","model":"A","dockq":0.24},{"target":"t10","entry":"e05","model":"B","dockq":0.27},{"target":"t10","entry":"e05","model":"C","dockq":0.14},{"target":"t11","entry":"e06","model":"A","dockq":0.22},{"target":"t11","entry":"e06","model":"B","dockq":0.16},{"target":"t11","entry":"e06","model":"C","dockq":0.13},{"target":"t12","entry":"e06","model":"A","dockq":0.12},{"target":"t12","entry":"e06","model":"B","dockq":0.12},{"target":"t12","entry":"e06","model":"C","dockq":0.07},{"target":"t13","entry":"e07","model":"A","dockq":0.05},{"target":"t13","entry":"e07","model":"B","dockq":0.11},{"target":"t13","entry":"e07","model":"C","dockq":0.03},{"target":"t14","entry":"e07","model":"A","dockq":0.88},{"target":"t14","entry":"e07","model":"B","dockq":0.85},{"target":"t14","entry":"e07","model":"C","dockq":0.53},{"target":"t15","entry":"e08","model":"A","dockq":0.81},{"target":"t15","entry":"e08","model":"B","dockq":0.84},{"target":"t15","entry":"e08","model":"C","dockq":0.49},{"target":"t16","entry":"e08","model":"A","dockq":0.74},{"target":"t16","entry":"e08","model":"B","dockq":0.68},{"target":"t16","entry":"e08","model":"C","dockq":0.44},{"target":"t17","entry":"e09","model":"A","dockq":0.61},{"target":"t17","entry":"e09","model":"B","dockq":0.61},{"target":"t17","entry":"e09","model":"C","dockq":0.37},{"target":"t18","entry":"e09","model":"A","dockq":0.45},{"target":"t18","entry":"e09","model":"B","dockq":0.51},{"target":"t18","entry":"e09","model":"C","dockq":0.27},{"target":"t19","entry":"e10","model":"A","dockq":0.2},{"target":"t19","entry":"e10","model":"B","dockq":0.17},{"target":"t19","entry":"e10","model":"C","dockq":0.12},{"target":"t20","entry":"e10","model":"A","dockq":0.03},{"target":"t20","entry":"e10","model":"B","dockq":0.06},{"target":"t20","entry":"e10","model":"C","dockq":0.02},{"target":"t21","entry":"e11","model":"A","dockq":0.86},{"target":"t21","entry":"e11","model":"B","dockq":0.8},{"target":"t21","entry":"e11","model":"C","dockq":0.52},{"target":"t22","entry":"e11","model":"A","dockq":0.79},{"target":"t22","entry":"e11","model":"B","dockq":0.79},{"target":"t22","entry":"e11","model":"C","dockq":0.47},{"target":"t23","entry":"e12","model":"A","dockq":0.5},{"target":"t23","entry":"e12","model":"B","dockq":0.56},{"target":"t23","entry":"e12","model":"C","dockq":0.3},{"target":"t24","entry":"e12","model":"A","dockq":0.1},{"target":"t24","entry":"e12","model":"B","dockq":0.07},{"target":"t24","entry":"e12","model":"C","dockq":0.06}]],"kwargs":{"group":"entry","n_boot":200,"table":"general"},"expect":{"by_threshold":{"0.23":{"methods":{"A":{"rate":0.75,"verdicts_with_threshold_inside_interval":null,"exchange":{"expected_changes":1.803040734366036,"range":[0.5833333333333334,0.75]}},"B":{"rate":0.75,"verdicts_with_threshold_inside_interval":null,"exchange":{"expected_changes":1.678531624384266,"range":[0.5833333333333334,0.75]}},"C":{"rate":0.6666666666666666,"verdicts_with_threshold_inside_interval":null,"exchange":{"expected_changes":2.293900029534877,"range":[0.4583333333333333,0.6666666666666666]}}},"pairs":[{"a":"A","b":"B","difference":0.0,"exchange":{"independent":{"range":[-0.125,0.125],"order_not_kept":null},"together":{"range":[-0.041666666666666664,0.041666666666666664],"order_not_kept":null}}},{"a":"A","b":"C","difference":0.08333333333333333,"exchange":{"independent":{"range":[-0.041666666666666664,0.25],"order_not_kept":0.13933088720829365},"together":{"range":[0.0,0.20833333333333334],"order_not_kept":0.026072045951909602}}},{"a":"B","b":"C","difference":0.08333333333333333,"exchange":{"independent":{"range":[-0.041666666666666664,0.25],"order_not_kept":0.12406544237025045},"together":{"range":[0.0,0.20833333333333334],"order_not_kept":0.025229946157990294}}}]},"0.49":{"methods":{"A":{"rate":0.5833333333333334,"verdicts_with_threshold_inside_interval":null,"exchange":{"expected_changes":2.3366522726578336,"range":[0.4166666666666667,0.625]}},"B":{"rate":0.6666666666666666,"verdicts_with_threshold_inside_interval":null,"exchange":{"expected_changes":2.273448740015005,"range":[0.4583333333333333,0.6666666666666666]}},"C":{"rate":0.25,"verdicts_with_threshold_inside_interval":null,"exchange":{"expected_changes":3.1686746987951806,"range":[0.08333333333333333,0.3333333333333333]}}},"pairs":[{"a":"A","b":"B","difference":-0.08333333333333333,"exchange":{"independent":{"range":[-0.20833333333333334,0.125],"order_not_kept":0.364289654150631},"together":{"range":[-0.125,0.041666666666666664],"order_not_kept":0.23033401234382844}}},{"a":"A","b":"C","difference":0.3333333333333333,"exchange":{"independent":{"range":[0.16666666666666666,0.5],"order_not_kept":0.0003570174500893557},"together":{"range":[0.16666666666666666,0.4583333333333333],"order_not_kept":2.067216507893402e-06}}},{"a":"B","b":"C","difference":0.4166666666666667,"exchange":{"independent":{"range":[0.20833333333333334,0.5416666666666666],"order_not_kept":7.233914342492374e-05},"together":{"range":[0.20833333333333334,0.5],"order_not_kept":2.6059846481132233e-07}}}]},"0.8":{"methods":{"A":{"rate":0.25,"verdicts_with_threshold_inside_interval":null,"exchange":{"expected_changes":3.485811377377642,"range":[0.125,0.375]}},"B":{"rate":0.2916666666666667,"verdicts_with_threshold_inside_interval":null,"exchange":{"expected_changes":3.730335628227194,"range":[0.125,0.3333333333333333]}},"C":{"rate":0.0,"verdicts_with_threshold_inside_interval":null,"exchange":{"expected_changes":0.5652610441767069,"range":[0.0,0.08333333333333333]}}},"pairs":[{"a":"A","b":"B","difference":-0.041666666666666664,"exchange":{"independent":{"range":[-0.16666666666666666,0.20833333333333334],"order_not_kept":0.6999333560401193},"together":{"range":[-0.041666666666666664,0.125],"order_not_kept":0.8900111434715089}}},{"a":"A","b":"C","difference":0.25,"exchange":{"independent":{"range":[0.08333333333333333,0.375],"order_not_kept":0.0025914520962678554},"together":{"range":[0.08333333333333333,0.3333333333333333],"order_not_kept":0.0003467923541468988}}},{"a":"B","b":"C","difference":0.2916666666666667,"exchange":{"independent":{"range":[0.08333333333333333,0.3333333333333333],"order_not_kept":0.005491631825040022},"together":{"range":[0.08333333333333333,0.2916666666666667],"order_not_kept":0.0008044979585240325}}}]}}}}];
+var REFQ_EXAMPLE = "target,model,dockq\nt01,A,0.91\nt01,B,0.85\nt01,C,0.55\nt02,A,0.84\nt02,B,0.84\nt02,C,0.50\nt03,A,0.82\nt03,B,0.88\nt03,C,0.49\nt04,A,0.79\nt04,B,0.76\nt04,C,0.47\nt05,A,0.77\nt05,B,0.80\nt05,C,0.46\nt06,A,0.66\nt06,B,0.60\nt06,C,0.40\nt07,A,0.52\nt07,B,0.52\nt07,C,0.31\nt08,A,0.48\nt08,B,0.54\nt08,C,0.29\nt09,A,0.31\nt09,B,0.28\nt09,C,0.19\nt10,A,0.24\nt10,B,0.27\nt10,C,0.14\nt11,A,0.22\nt11,B,0.16\nt11,C,0.13\nt12,A,0.12\nt12,B,0.12\nt12,C,0.07\nt13,A,0.05\nt13,B,0.11\nt13,C,0.03\nt14,A,0.88\nt14,B,0.85\nt14,C,0.53\nt15,A,0.81\nt15,B,0.84\nt15,C,0.49\nt16,A,0.74\nt16,B,0.68\nt16,C,0.44\nt17,A,0.61\nt17,B,0.61\nt17,C,0.37\nt18,A,0.45\nt18,B,0.51\nt18,C,0.27\nt19,A,0.20\nt19,B,0.17\nt19,C,0.12\nt20,A,0.03\nt20,B,0.06\nt20,C,0.02\nt21,A,0.86\nt21,B,0.80\nt21,C,0.52\nt22,A,0.79\nt22,B,0.79\nt22,C,0.47\nt23,A,0.50\nt23,B,0.56\nt23,C,0.30\nt24,A,0.10\nt24,B,0.07\nt24,C,0.06";
+(function () {
+  "use strict";
+  var R = refqCore.make(REFQ_DATA);
+  var CLASSES = ["incorrect", "acceptable", "medium", "high"];
+
+  function $(id) { return document.getElementById(id); }
+  function el(tag, text, cls) {
+    var e = document.createElement(tag);
+    if (text !== undefined && text !== null) { e.textContent = text; }
+    if (cls) { e.className = cls; }
+    return e;
+  }
+  function pct(x, d) { return (100 * x).toFixed(d === undefined ? 1 : d) + "%"; }
+  function signed(x) { return (x >= 0 ? "+" : "\u2212") + Math.abs(x).toFixed(3); }
+  function points(x) { return (x >= 0 ? "+" : "\u2212") + Math.abs(100 * x).toFixed(1); }
+  function chance(p) { return p === null ? "tie" : (p < 0.001 ? "<0.1%" : pct(p)); }
+  function count(n) { return Number(n).toLocaleString("en-US"); }
+  function names(a) { return a.length > 1 ? a.slice(0, -1).join(", ") + " and " + a[a.length - 1] : a.join(""); }
+  function clear(node) { while (node.firstChild) { node.removeChild(node.firstChild); } }
+  function big(pairs) {
+    var d = el("div", null, "big");
+    pairs.forEach(function (p) {
+      var c = el("div");
+      c.appendChild(el("b", p[0]));
+      c.appendChild(el("span", p[1]));
+      d.appendChild(c);
+    });
+    return d;
+  }
+  function table(head, rows) {
+    var w = el("div", null, "scroll"), t = el("table"), th = el("thead"), tr = el("tr"), tb = el("tbody");
+    head.forEach(function (h) { tr.appendChild(el("th", h)); });
+    th.appendChild(tr);
+    rows.forEach(function (r) {
+      var x = el("tr");
+      r.forEach(function (v) { x.appendChild(el("td", v)); });
+      tb.appendChild(x);
+    });
+    t.appendChild(th);
+    t.appendChild(tb);
+    w.appendChild(t);
+    return w;
+  }
+  function limits(list) {
+    var u = el("ul", null, "limits");
+    list.forEach(function (x) { u.appendChild(el("li", x)); });
+    return u;
+  }
+  function inside(score, half, grades) {
+    var hit = grades.filter(function (g) { return score - half < g && g <= score + half; });
+    return hit.length ? "Class boundaries inside this interval: " + hit.map(function (g) { return g.toFixed(2); }).join(", ") + "."
+                      : "No class boundary lies inside this interval.";
+  }
+  function guard(out, f) {
+    clear(out);
+    try { f(); } catch (e) { out.appendChild(el("p", e.message, "err")); }
+  }
+  function num(form, name) {
+    var v = form.elements[name].value;
+    return v === "" ? null : Number(v);
+  }
+
+  function predicted(out, score) {
+    var r = R.estimatePredicted(score), s = r.source, v = r.validation;
+    out.appendChild(el("h2", "If this reference is exchanged for another experimental structure of the same complex"));
+    var cells = [[signed(r.interval[0]) + " to " + signed(r.interval[1]),
+                  "movement of the score (95% conformal interval, predictions scoring " + (r.category === "success" ? r.cut.toFixed(2) + " or above" : "below " + r.cut.toFixed(2)) + ")"]];
+    r.grades.forEach(function (g) {
+      if (String(g) in r.flip) { cells.push([pct(r.flip[String(g)]), "probability that the " + g.toFixed(2) + " boundary is crossed"]); }
+    });
+    out.appendChild(big(cells));
+    var absent = r.grades.filter(function (g) { return !(String(g) in r.flip); }).map(function (g) { return g.toFixed(2); });
+    out.appendChild(el("p", "Class with the reference at hand: " + CLASSES[R.classIndex(score, r.grades)] + ". " + inside(score, r.half_width, r.grades)
+      + (absent.length ? " No probability is given for " + absent.join(" and ") + ": there the estimate was no better than one rate for all predictions." : "")));
+    var t = ((v.fixed_split || {}).test_top_ranked || {})[r.category], d = (((v.divisions || {})[r.category]) || {}).coverage;
+    var cal = "Calibration: " + s.interfaces + "; predictions of " + names(s.models || []) + " (" + count(s.n_cases) + " cases from " + count(s.n_antibodies) + " antibodies; " + s.dockq + ").";
+    if (t && d) {
+      cal += " Coverage on antibodies held out from calibration: " + pct(t.coverage) + " (" + count(t.n) + " predictions); over " + d.n + " divisions, median "
+        + pct(d.median) + " (range " + (100 * d.min).toFixed(1) + " to " + pct(d.max) + ").";
+    }
+    out.appendChild(el("p", cal, "note"));
+    out.appendChild(el("h2", "Limits"));
+    out.appendChild(limits(r.limits));
+  }
+
+  function experimental(out, form) {
+    var score = num(form, "score"), model = form.elements.model.value, method = form.elements.method.value;
+    var r = R.estimate(score, method, num(form, "resolution"), num(form, "rfree"), model), s = r.source;
+    out.appendChild(el("h2", "If this reference is exchanged for another determination of the same complex"));
+    var cells = [[signed(r.interval[0]) + " to " + signed(r.interval[1]), "movement of the score (" + (100 * r.coverage).toFixed(0) + "% conformal interval)"]];
+    r.grades.forEach(function (g) {
+      cells.push([pct(r.flip[String(g)]) + (r.at_ceiling.indexOf(String(g)) >= 0 ? "*" : ""), "probability that the " + g.toFixed(2) + " boundary is crossed"]);
+    });
+    out.appendChild(big(cells));
+    out.appendChild(el("p", inside(score, r.half_width, r.grades)));
+    if (r.at_ceiling.length) {
+      out.appendChild(el("p", "* The highest rate that the calibration sample supports. The true rate may be higher; read it as a lower bound.", "note"));
+    }
+    if (method === "xray" && !r.rfree_used) {
+      out.appendChild(el("p", model === "general" ? "The model for other protein–protein interfaces was fitted without the Rfree; the value is not used."
+        : "No Rfree was given for a crystal reference. The model was fitted on crystal structures that have one, so this answer lies outside the range of the fit.", "note"));
+    }
+    var q = R.query(score, model);
+    out.appendChild(el("h2", "Class of the same structure against another experimental reference"));
+    out.appendChild(table(["class", "fraction", "95% CI"], q.classes.map(function (c) {
+      var f = q.to[c];
+      return [c + (c === q["class"] ? " (unchanged)" : ""), pct(f.fraction), (100 * f.ci[0]).toFixed(1) + "\u2013" + pct(f.ci[1])];
+    })));
+    out.appendChild(el("p", "The class changes in " + pct(q.changes) + " of cases (" + count(q.n_cases) + " cases from " + count(q.n_complexes) + " complexes)."
+      + (q.n_complexes < 100 ? " Few complexes contribute to this row, so the intervals are wide." : "")));
+    out.appendChild(el("p", "Model: " + s.interfaces + " (" + count(s.n_triples_fitted) + " triples of independent determinations from " + count(s.n_complexes_fitted)
+      + " complexes; " + s.dockq + "; structures deposited up to " + s.structures_deposited_through + "). This answer is fitted on experimental structures. For a predicted structure it is wider than needed; use the first tab.", "note"));
+  }
+
+  function threshold(out, value) {
+    var r = R.crossing(value);
+    var label = { experimental: "experimental structures", predicted: "predicted, successful targets", predicted_all: "predicted, all targets" };
+    out.appendChild(el("h2", "Verdicts that change at " + value.toFixed(2) + (Math.abs(value - r.read_at) < 1e-9 ? "" : " (read at " + r.read_at.toFixed(2) + ")")));
+    out.appendChild(table(["structures", "verdict changes", "95% CI", "cases", "complexes"], Object.keys(label).map(function (k) {
+      var x = r[k];
+      return [label[k], pct(x.fraction), (100 * x.ci[0]).toFixed(1) + "\u2013" + pct(x.ci[1]), count(x.n), count(x.n_complexes)];
+    })));
+    Object.keys(label).forEach(function (k) { out.appendChild(el("p", label[k] + ": " + r[k].cases + ".", "note")); });
+    out.appendChild(el("p", "The table describes how often a verdict depends on the reference at each threshold. It does not propose a threshold.", "note"));
+  }
+
+  function parse(text) {
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.trim() !== ""; });
+    if (lines.length < 2) { throw new Error("the table holds no predictions"); }
+    var sep = lines[0].indexOf("\t") >= 0 && lines[0].indexOf(",") < 0 ? "\t" : ",";
+    var head = lines[0].split(sep).map(function (h) { return h.trim(); });
+    ["target", "model", "dockq"].forEach(function (c) {
+      if (head.indexOf(c) < 0) { throw new Error("the table has no column named " + c); }
+    });
+    return lines.slice(1).map(function (l) {
+      var cells = l.split(sep), row = {};
+      head.forEach(function (h, i) { row[h] = (cells[i] === undefined ? "" : cells[i]).trim(); });
+      return row;
+    });
+  }
+  function benchmark(out, form) {
+    var r = R.exchange(parse(form.elements.rows.value), form.elements.table.value);
+    Object.keys(r.by_threshold).forEach(function (t) {
+      var blk = r.by_threshold[t];
+      out.appendChild(el("h2", "Threshold " + Number(t).toFixed(2)));
+      out.appendChild(table(["method", "n", "success rate", "verdicts in doubt", "expected changes", "rate after exchange"], r.methods.map(function (m) {
+        var e = blk.methods[m], x = e.exchange;
+        return [m, count(e.n), pct(e.rate), e.verdicts_with_threshold_inside_interval === null ? "\u2013" : String(e.verdicts_with_threshold_inside_interval),
+                x ? x.expected_changes.toFixed(1) : "not given", x ? (100 * x.range[0]).toFixed(1) + " to " + pct(x.range[1]) : "not given"];
+      })));
+      if (blk.pairs.length) {
+        out.appendChild(table(["difference (points)", "value", "range, independent", "order not kept", "range, together", "order not kept"], blk.pairs.map(function (p) {
+          var x = p.exchange, row = [p.a + " \u2212 " + p.b, points(p.difference)];
+          ["independent", "together"].forEach(function (w) {
+            row.push(x ? points(x[w].range[0]) + " to " + points(x[w].range[1]) : "not given");
+            row.push(x ? chance(x[w].order_not_kept) : "not given");
+          });
+          return row;
+        })));
+      }
+    });
+    out.appendChild(el("p", "Verdicts in doubt: verdicts whose 95% interval holds the threshold (\u2013: no interval for single predictions of these interfaces). "
+      + "Expected changes: verdicts expected to change when every reference is exchanged for another experimental structure of the same complex. "
+      + "Rate after exchange: the 95% range in which the rate would then lie. For a difference between two methods the range is given under two assumptions: "
+      + "their scores change independently, or together. Order not kept: probability that the difference reaches zero or changes its sign. "
+      + "The exchange is a part of the sampling uncertainty of a benchmark and is not added to it.", "note"));
+    out.appendChild(el("h2", "Limits"));
+    out.appendChild(limits(r.limits));
+  }
+
+  [["f-pred", "o-pred", function (out, f) { predicted(out, num(f, "score")); }],
+   ["f-exp", "o-exp", experimental],
+   ["f-thr", "o-thr", function (out, f) { threshold(out, num(f, "threshold")); }],
+   ["f-bench", "o-bench", benchmark]].forEach(function (x) {
+    $(x[0]).addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var out = $(x[1]), form = ev.target;
+      guard(out, function () { x[2](out, form); });
+    });
+  });
+
+  var tabs = Array.prototype.slice.call(document.querySelectorAll("nav button"));
+  tabs.forEach(function (b) {
+    b.addEventListener("click", function () {
+      tabs.forEach(function (o) {
+        o.setAttribute("aria-selected", o === b ? "true" : "false");
+        $(o.getAttribute("aria-controls")).classList.toggle("on", o === b);
+      });
+    });
+  });
+  var fexp = $("f-exp");
+  function rfreeState() {
+    fexp.elements.rfree.disabled = fexp.elements.method.value === "em" || fexp.elements.model.value === "general";
+  }
+  fexp.elements.method.addEventListener("change", rfreeState);
+  fexp.elements.model.addEventListener("change", rfreeState);
+  $("example").addEventListener("click", function () { $("f-bench").elements.rows.value = REFQ_EXAMPLE; });
+
+  function same(expect, got) {
+    if (expect === null) { return got === null; }
+    if (Array.isArray(expect)) { return Array.isArray(got) && expect.length === got.length && expect.every(function (e, i) { return same(e, got[i]); }); }
+    if (typeof expect === "object") { return got !== null && typeof got === "object" && Object.keys(expect).every(function (k) { return k in got && same(expect[k], got[k]); }); }
+    if (typeof expect === "number") { return typeof got === "number" && Math.abs(expect - got) <= 1e-9; }
+    return expect === got;
+  }
+  $("selfcheck").addEventListener("click", function () {
+    var ok = 0;
+    REFQ_CASES.forEach(function (c) {
+      var a = c.args, k = c.kwargs, got;
+      try {
+        if (c.call === "query") { got = R.query(a[0], k.table); }
+        else if (c.call === "estimate") { got = R.estimate(a[0], a[1], a[2], k.rfree === undefined ? null : k.rfree, k.model); }
+        else if (c.call === "estimate_predicted") { got = R.estimatePredicted(a[0]); }
+        else if (c.call === "crossing") { got = R.crossing(a[0]); }
+        else if (c.call === "change_probability") { got = R.changeProbability(a[0], a[1], k.table); }
+        else { got = R.exchange(a[0], k.table); }
+        ok += same(c.expect, got) ? 1 : 0;
+      } catch (e) { ok += 0; }
+    });
+    var o = $("selfcheck-out");
+    o.textContent = ok === REFQ_CASES.length ? "All " + ok + " stored answers were reproduced." : (REFQ_CASES.length - ok) + " of " + REFQ_CASES.length + " stored answers were NOT reproduced.";
+    o.className = ok === REFQ_CASES.length ? "" : "err";
+  });
+}());
+
+</script>
+</body>
+</html>

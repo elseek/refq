@@ -1,0 +1,158 @@
+{
+ "kind": "class_transition",
+ "grades": [
+  0.23,
+  0.49,
+  0.8
+ ],
+ "classes": [
+  "incorrect",
+  "acceptable",
+  "medium",
+  "high"
+ ],
+ "rows": {
+  "incorrect": {
+   "n": 1278,
+   "n_complexes": 50,
+   "to": {
+    "incorrect": {
+     "fraction": 0.5023,
+     "ci": [
+      0.4756,
+      0.5356
+     ]
+    },
+    "acceptable": {
+     "fraction": 0.0524,
+     "ci": [
+      0.0171,
+      0.1022
+     ]
+    },
+    "medium": {
+     "fraction": 0.1166,
+     "ci": [
+      0.0439,
+      0.2007
+     ]
+    },
+    "high": {
+     "fraction": 0.3286,
+     "ci": [
+      0.2321,
+      0.4128
+     ]
+    }
+   }
+  },
+  "acceptable": {
+   "n": 1850,
+   "n_complexes": 55,
+   "to": {
+    "incorrect": {
+     "fraction": 0.0362,
+     "ci": [
+      0.0118,
+      0.0755
+     ]
+    },
+    "acceptable": {
+     "fraction": 0.5373,
+     "ci": [
+      0.434,
+      0.6174
+     ]
+    },
+    "medium": {
+     "fraction": 0.2119,
+     "ci": [
+      0.1356,
+      0.2905
+     ]
+    },
+    "high": {
+     "fraction": 0.2146,
+     "ci": [
+      0.1386,
+      0.3093
+     ]
+    }
+   }
+  },
+  "medium": {
+   "n": 7204,
+   "n_complexes": 205,
+   "to": {
+    "incorrect": {
+     "fraction": 0.0207,
+     "ci": [
+      0.0065,
+      0.0415
+     ]
+    },
+    "acceptable": {
+     "fraction": 0.0544,
+     "ci": [
+      0.0277,
+      0.0879
+     ]
+    },
+    "medium": {
+     "fraction": 0.5702,
+     "ci": [
+      0.5186,
+      0.6162
+     ]
+    },
+    "high": {
+     "fraction": 0.3547,
+     "ci": [
+      0.3082,
+      0.4032
+     ]
+    }
+   }
+  },
+  "high": {
+   "n": 57126,
+   "n_complexes": 899,
+   "to": {
+    "incorrect": {
+     "fraction": 0.0074,
+     "ci": [
+      0.0034,
+      0.0123
+     ]
+    },
+    "acceptable": {
+     "fraction": 0.0069,
+     "ci": [
+      0.0035,
+      0.0116
+     ]
+    },
+    "medium": {
+     "fraction": 0.0447,
+     "ci": [
+      0.0343,
+      0.0563
+     ]
+    },
+    "high": {
+     "fraction": 0.941,
+     "ci": [
+      0.9272,
+      0.9535
+     ]
+    }
+   }
+  }
+ },
+ "source": {
+  "interfaces": "protein-protein interfaces that contain no antibody",
+  "dockq": "DockQ v2.1.3, no_align",
+  "n_triples": 33729,
+  "structures_deposited_through": "2026-09-23"
+ }
+}
